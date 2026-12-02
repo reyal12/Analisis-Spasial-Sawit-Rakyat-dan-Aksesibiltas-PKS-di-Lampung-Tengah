@@ -1,7 +1,7 @@
 require('dotenv').config();
 
-const pool = require('../webgis/server/db');
-const loadSourceData = require('../webgis/server/sourceData');
+const pool = require('../server/db');
+const loadSourceData = require('../server/sourceData');
 
 async function main() {
   const dataset = loadSourceData();

@@ -2,11 +2,11 @@ require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
-const loadSourceData = require('./webgis/server/sourceData');
-const kecamatanRoutes = require('./webgis/server/routes/kecamatanRoutes');
+const loadSourceData = require('./server/sourceData');
+const kecamatanRoutes = require('./server/routes/kecamatanRoutes');
 
 const app = express();
-const webgisPath = path.join(__dirname, 'webgis');
+const webgisPath = __dirname;
 const sourceData = loadSourceData();
 
 app.use(express.json({ limit: '2mb' }));
