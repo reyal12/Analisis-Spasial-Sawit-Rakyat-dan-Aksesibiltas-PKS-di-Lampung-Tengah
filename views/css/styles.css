@@ -34,6 +34,19 @@ select, button {
 .btn-secondary { background: #334155; border-color: #475569; font-weight: 600; cursor: pointer; }
 .btn-secondary:hover { background: #475569; }
 
+.query-controls { display: flex; flex-direction: column; gap: 8px; }
+.query-controls input {
+  width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569;
+  background: #0f172a; color: #f8fafc; font-size: 0.82rem;
+}
+.query-fields { display: flex; flex-direction: column; gap: 7px; }
+.query-fields[hidden] { display: none; }
+.query-help { color: #94a3b8; font-size: 0.73rem; line-height: 1.4; }
+#query-control-status { min-height: 1.1em; color: #34d399; font-size: 0.76rem; }
+#query-control-status.status-error { color: #f87171; }
+#query-results-message { min-height: 1.2em; margin-bottom: 6px; color: #cbd5e1; font-size: 0.82rem; }
+.query-summary { margin-bottom: 10px; color: #34d399; font-size: 0.8rem; line-height: 1.6; }
+
 .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 5px; }
 .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
 .swatch-circle { border-radius: 50%; }

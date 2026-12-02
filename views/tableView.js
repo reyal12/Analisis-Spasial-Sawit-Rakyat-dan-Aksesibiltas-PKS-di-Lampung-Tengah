@@ -4,6 +4,9 @@
 window.TableView = (function () {
   let editingId = null;
   let editingProperties = {};
+  let queryRows = [];
+  let querySortKey = 'sawit_rakyat_ha';
+  let querySortAsc = false;
 
   function populateKecamatanFilter(kecamatanList) {
     const select = document.getElementById('filter-kec');
@@ -148,6 +151,111 @@ window.TableView = (function () {
     status.classList.toggle('status-error', isError);
   }
 
+  function getQueryInputValues() {
+    return {
+      type: document.getElementById('query-type').value,
+      accessibility: document.getElementById('query-accessibility').value,
+      minimumArea: document.getElementById('query-min-area').value,
+      millName: document.getElementById('query-pks').value,
+      radiusKm: document.getElementById('query-radius').value,
+      kecamatan: document.getElementById('query-kecamatan').value,
+      priorityArea: document.getElementById('query-priority-area').value
+    };
+  }
+
+  function populateQueryOptions({ kecamatan, pks }) {
+    const kecamatanSelect = document.getElementById('query-kecamatan');
+    const selectedKecamatan = kecamatanSelect.value;
+    kecamatanSelect.replaceChildren(...kecamatan.map(item =>
+      new Option(item.kecamatan, item.kecamatan)
+    ));
+    if (kecamatan.some(item => item.kecamatan === selectedKecamatan)) {
+      kecamatanSelect.value = selectedKecamatan;
+    }
+
+    const pksSelect = document.getElementById('query-pks');
+    const selectedPks = pksSelect.value;
+    pksSelect.replaceChildren(...pks.map(name => new Option(name, name)));
+    if (pks.includes(selectedPks)) pksSelect.value = selectedPks;
+  }
+
+  function setQueryType(type, clickArmed = false) {
+    document.querySelectorAll('[data-query-fields]').forEach(fields => {
+      fields.hidden = fields.dataset.queryFields !== type;
+    });
+    document.getElementById('btn-run-query').textContent =
+      type === 'point' ? (clickArmed ? 'Batalkan Klik Peta' : 'Pilih Titik di Peta') : 'Jalankan Query';
+  }
+
+  function showQueryControlStatus(message, isError = false) {
+    const status = document.getElementById('query-control-status');
+    status.textContent = message;
+    status.classList.toggle('status-error', isError);
+  }
+
+  function renderQueryResults(result) {
+    queryRows = result.rows;
+    const section = document.getElementById('query-results-section');
+    section.hidden = false;
+    document.getElementById('query-results-title').textContent = result.title;
+    document.getElementById('query-results-message').textContent = result.message ||
+      `${result.summary.jumlahKecamatan} kecamatan ditemukan.`;
+    document.getElementById('query-results-summary').textContent = [
+      `Jumlah kecamatan: ${result.summary.jumlahKecamatan}`,
+      `Total luas: ${result.summary.totalLuas.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ha`,
+      `Rata-rata jarak: ${result.summary.rataJarak.toFixed(2)} km`,
+      `Luas dalam jangkauan ≤50 km: ${result.summary.pct50.toFixed(1)}%`
+    ].join(' | ');
+    renderSortedQueryRows();
+  }
+
+  function renderSortedQueryRows() {
+    const rows = [...queryRows].sort((a, b) => {
+      const first = a[querySortKey];
+      const second = b[querySortKey];
+      if (typeof first === 'number') return querySortAsc ? first - second : second - first;
+      return querySortAsc
+        ? String(first).localeCompare(String(second))
+        : String(second).localeCompare(String(first));
+    });
+    const tbody = document.querySelector('#query-results-table tbody');
+    const fragment = document.createDocumentFragment();
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      [
+        row.kecamatan,
+        row.sawit_rakyat_ha.toLocaleString('id-ID'),
+        `${row.jarak_pks_km.toFixed(2)}`,
+        row.pks_terdekat,
+        row.jml_pks_50km,
+        row.aksesibilitas
+      ].forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      fragment.appendChild(tr);
+    });
+    tbody.replaceChildren(fragment);
+  }
+
+  function sortQueryResults(key) {
+    if (querySortKey === key) querySortAsc = !querySortAsc;
+    else {
+      querySortKey = key;
+      querySortAsc = false;
+    }
+    renderSortedQueryRows();
+  }
+
+  function resetQueryResults() {
+    queryRows = [];
+    document.getElementById('query-results-section').hidden = true;
+    document.getElementById('query-results-message').textContent = '';
+    document.getElementById('query-results-summary').textContent = '';
+    document.querySelector('#query-results-table tbody').replaceChildren();
+  }
+
   function downloadCsv(csvContent, filename) {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -164,6 +272,13 @@ window.TableView = (function () {
     resetFilterInputs,
     renderKpis,
     renderTable,
+    getQueryInputValues,
+    populateQueryOptions,
+    setQueryType,
+    showQueryControlStatus,
+    renderQueryResults,
+    sortQueryResults,
+    resetQueryResults,
     openCreateDialog,
     openEditDialog,
     getFeatureFormData,

@@ -2,11 +2,29 @@
  * Controller: mengatur alur data antara WebgisModel, views, dan API.
  */
 window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) {
+  let activeQueryResult = null;
+  let queryClickArmed = false;
+
   function applyFilters() {
     const filters = TableView.getFilterValues();
     const { features, kpis } = Model.filterKecamatan(filters);
     MapView.updateKecamatanLayer(features, filters.kecamatan !== 'ALL');
-    TableView.renderKpis(kpis);
+    const hasActiveFilters = Object.values(filters).some(value => value !== 'ALL');
+    let displayedKpis = kpis;
+    if (activeQueryResult !== null && hasActiveFilters) {
+      const filteredIds = new Set(features.map(feature => String(feature.properties._id)));
+      const matchingQueryFeatures = activeQueryResult.features.filter(feature =>
+        filteredIds.has(String(feature.properties._id))
+      );
+      const matchingQueryRows = activeQueryResult.rows.filter(row =>
+        filteredIds.has(String(row.id))
+      );
+      displayedKpis = Model.getKpisForRows(matchingQueryRows);
+      ChartView.renderAll(Model.getChartData(matchingQueryFeatures, matchingQueryRows));
+    } else if (activeQueryResult !== null) {
+      ChartView.renderAll(Model.getChartData());
+    }
+    TableView.renderKpis(displayedKpis);
     TableView.renderTable(Model.getSortedRows());
   }
 
@@ -14,6 +32,85 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
     const featureCollection = await Api.getKecamatan();
     Model.setKecamatanFeatures(featureCollection);
     TableView.populateKecamatanFilter(Model.getKecamatanOptions());
+    TableView.populateQueryOptions(Model.getQueryOptions());
+    ChartView.renderAll(Model.getChartData());
+    applyFilters();
+  }
+
+  function stopQueryClickMode() {
+    queryClickArmed = false;
+    MapView.setQueryClickMode(false);
+    TableView.setQueryType(document.getElementById('query-type').value, false);
+  }
+
+  function showQueryResult(result) {
+    activeQueryResult = result;
+    MapView.showQueryResult(
+      result.features,
+      result.overlayGeometry,
+      result.clickedPoint,
+      result.nearestPks
+    );
+    TableView.renderQueryResults(result);
+    TableView.showQueryControlStatus(`${result.summary.jumlahKecamatan} kecamatan ditemukan.`);
+    applyFilters();
+  }
+
+  function handleMapPoint(latlng) {
+    try {
+      const result = Model.queryPoint(latlng.lat, latlng.lng);
+      stopQueryClickMode();
+      showQueryResult(result);
+    } catch (error) {
+      stopQueryClickMode();
+      TableView.showQueryControlStatus(error.message, true);
+    }
+  }
+
+  function handleRunQuery() {
+    const values = TableView.getQueryInputValues();
+    if (values.type === 'point') {
+      if (queryClickArmed) {
+        stopQueryClickMode();
+        TableView.showQueryControlStatus('Mode klik titik dibatalkan.');
+      } else {
+        queryClickArmed = true;
+        TableView.setQueryType('point', true);
+        TableView.showQueryControlStatus('Klik lokasi pada peta untuk menjalankan query titik.');
+        MapView.setQueryClickMode(true, handleMapPoint);
+      }
+      return;
+    }
+
+    try {
+      let result;
+      if (values.type === 'attribute') {
+        const minimumArea = values.minimumArea.trim() === '' ? null : Number(values.minimumArea);
+        if (values.accessibility !== 'ALL' && !['Tinggi', 'Sedang', 'Rendah'].includes(values.accessibility)) {
+          throw new Error('Pilih kelas aksesibilitas yang valid.');
+        }
+        result = Model.queryByAttributes(values.accessibility, minimumArea);
+      } else if (values.type === 'buffer') {
+        result = Model.queryRadius(values.millName, Number(values.radiusKm));
+      } else if (values.type === 'nearest') {
+        result = Model.queryNearest(values.kecamatan);
+      } else if (values.type === 'priority') {
+        result = Model.queryPriority(Number(values.priorityArea));
+      } else {
+        throw new Error('Jenis query tidak dikenal.');
+      }
+      showQueryResult(result);
+    } catch (error) {
+      TableView.showQueryControlStatus(error.message, true);
+    }
+  }
+
+  function resetQuery() {
+    stopQueryClickMode();
+    activeQueryResult = null;
+    MapView.clearQueryLayer();
+    TableView.resetQueryResults();
+    TableView.showQueryControlStatus('');
     ChartView.renderAll(Model.getChartData());
     applyFilters();
   }
@@ -26,6 +123,7 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
       else await Api.updateKecamatan(id, feature);
       TableView.closeFeatureDialog();
       TableView.showStatus(`Data Kecamatan ${feature.properties.NAME_3} berhasil disimpan ke MySQL.`);
+      resetQuery();
       await refreshData();
     } catch (error) {
       TableView.showStatus(error.message, true);
@@ -48,6 +146,7 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
     try {
       await Api.deleteKecamatan(deleteButton.dataset.deleteId);
       TableView.showStatus(`Data Kecamatan ${feature.properties.NAME_3} berhasil dihapus.`);
+      resetQuery();
       await refreshData();
     } catch (error) {
       TableView.showStatus(error.message, true);
@@ -81,6 +180,15 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
     document.querySelectorAll('#data-table th[data-sort]').forEach(th => {
       th.addEventListener('click', () => handleSort(th.getAttribute('data-sort')));
     });
+    document.getElementById('query-type').addEventListener('change', event => {
+      if (queryClickArmed) stopQueryClickMode();
+      TableView.setQueryType(event.target.value);
+    });
+    document.getElementById('btn-run-query').addEventListener('click', handleRunQuery);
+    document.getElementById('btn-reset-query').addEventListener('click', resetQuery);
+    document.querySelectorAll('#query-results-table th[data-query-sort]').forEach(th => {
+      th.addEventListener('click', () => TableView.sortQueryResults(th.dataset.querySort));
+    });
   }
 
   async function init() {
@@ -90,6 +198,8 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
       Model.setInitialData(layers, features);
       MapView.init(Model.getLayersData());
       TableView.populateKecamatanFilter(Model.getKecamatanOptions());
+      TableView.populateQueryOptions(Model.getQueryOptions());
+      TableView.setQueryType(document.getElementById('query-type').value);
       ChartView.renderAll(Model.getChartData());
       applyFilters();
     } catch (error) {

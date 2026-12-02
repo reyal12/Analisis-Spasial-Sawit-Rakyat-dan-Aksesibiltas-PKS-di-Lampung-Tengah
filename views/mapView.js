@@ -5,6 +5,16 @@ window.MapView = (function () {
   let map;
   let kecLayer;
   let kabLayer;
+  let queryLayer;
+  let queryClickHandler = null;
+  let queryPointCallback = null;
+
+  function handleQueryClick(event) {
+    if (!queryPointCallback) return;
+    const callback = queryPointCallback;
+    queryPointCallback = null;
+    callback(event.latlng);
+  }
 
   function aksColor(aksesibilitas) {
     if (aksesibilitas === 'Tinggi') return '#22c55e';
@@ -25,6 +35,7 @@ window.MapView = (function () {
   /** Menginisialisasi peta Leaflet beserta seluruh layer dasar dan tematik. */
   function init(layersData) {
     map = L.map('map');
+    queryLayer = L.layerGroup().addTo(map);
 
     const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
@@ -51,6 +62,7 @@ window.MapView = (function () {
           Jumlah PKS (&le;50 km): <b>${escapeHtml(p.jml_pks_50km)}</b><br>
           Aksesibilitas: <b>${escapeHtml(p.aksesibilitas)}</b> | ${escapeHtml(p.prioritas)}
         `);
+        layer.on('click', handleQueryClick);
       }
     }).addTo(map);
 
@@ -121,5 +133,60 @@ window.MapView = (function () {
     map.fitBounds(kabLayer.getBounds(), { padding: [15, 15] });
   }
 
-  return { init, updateKecamatanLayer, fitToKabupaten };
+  function showQueryResult(features, overlayGeometry, clickedPoint, nearestPks) {
+    queryLayer.clearLayers();
+    if (overlayGeometry) {
+      queryLayer.addLayer(L.geoJSON({
+        type: 'Feature',
+        properties: {},
+        geometry: overlayGeometry
+      }, {
+        style: { color: '#a855f7', weight: 2, fillColor: '#a855f7', fillOpacity: 0.12 }
+      }));
+    }
+    if (features.length) {
+      queryLayer.addLayer(L.geoJSON({
+        type: 'FeatureCollection',
+        features
+      }, {
+        style: { color: '#a855f7', weight: 3, fillColor: '#c084fc', fillOpacity: 0.45 }
+      }));
+    }
+    if (clickedPoint) {
+      queryLayer.addLayer(L.circleMarker(
+        [clickedPoint.coordinates[1], clickedPoint.coordinates[0]],
+        { radius: 7, color: '#ffffff', weight: 2, fillColor: '#a855f7', fillOpacity: 1 }
+      ));
+    }
+    if (nearestPks) {
+      queryLayer.addLayer(L.circleMarker(
+        [nearestPks.geometry.coordinates[1], nearestPks.geometry.coordinates[0]],
+        { radius: 10, color: '#ffffff', weight: 2, fillColor: '#0ea5e9', fillOpacity: 1 }
+      ));
+    }
+  }
+
+  function setQueryClickMode(enabled, onPoint) {
+    if (queryClickHandler) map.off('click', queryClickHandler);
+    queryClickHandler = null;
+    queryPointCallback = enabled ? onPoint : null;
+    map.getContainer().style.cursor = enabled ? 'crosshair' : '';
+    if (enabled) {
+      queryClickHandler = handleQueryClick;
+      map.on('click', queryClickHandler);
+    }
+  }
+
+  function clearQueryLayer() {
+    queryLayer.clearLayers();
+  }
+
+  return {
+    init,
+    updateKecamatanLayer,
+    fitToKabupaten,
+    showQueryResult,
+    setQueryClickMode,
+    clearQueryLayer
+  };
 })();

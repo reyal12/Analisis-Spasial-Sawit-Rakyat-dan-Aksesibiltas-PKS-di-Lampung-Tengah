@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="views/css/styles.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -68,6 +69,60 @@
       </div>
       <button id="btn-reset" class="btn-secondary">Reset ke Seluruh Lampung Tengah</button>
 
+      <h2>Query Spasial</h2>
+      <div class="query-controls">
+        <label for="query-type">Jenis query</label>
+        <select id="query-type">
+          <option value="attribute">Atribut kecamatan</option>
+          <option value="buffer">Radius dari PKS</option>
+          <option value="nearest">PKS terdekat kecamatan</option>
+          <option value="point">Informasi titik peta</option>
+          <option value="priority">Prioritas intervensi</option>
+        </select>
+
+        <div class="query-fields" data-query-fields="attribute">
+          <label for="query-accessibility">Kelas aksesibilitas</label>
+          <select id="query-accessibility">
+            <option value="ALL">Semua kelas</option>
+            <option value="Tinggi">Tinggi</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Rendah">Rendah</option>
+          </select>
+          <label for="query-min-area">Luas sawit minimum (ha)</label>
+          <input id="query-min-area" type="number" min="0" step="any" placeholder="Opsional" />
+        </div>
+
+        <div class="query-fields" data-query-fields="buffer" hidden>
+          <label for="query-pks">PKS</label>
+          <select id="query-pks"></select>
+          <label for="query-radius">Radius</label>
+          <select id="query-radius">
+            <option value="25">25 km</option>
+            <option value="50">50 km</option>
+            <option value="75">75 km</option>
+          </select>
+        </div>
+
+        <div class="query-fields" data-query-fields="nearest" hidden>
+          <label for="query-kecamatan">Kecamatan</label>
+          <select id="query-kecamatan"></select>
+        </div>
+
+        <div class="query-fields" data-query-fields="point" hidden>
+          <p class="query-help">Aktifkan mode, lalu klik lokasi pada peta.</p>
+        </div>
+
+        <div class="query-fields" data-query-fields="priority" hidden>
+          <label for="query-priority-area">Ambang luas sawit (ha)</label>
+          <input id="query-priority-area" type="number" min="0" step="any" value="500" required />
+          <p class="query-help">Mencari luas di atas ambang dan akses Rendah atau maksimal 1 PKS dalam 50 km.</p>
+        </div>
+
+        <button id="btn-run-query" class="btn-primary">Jalankan Query</button>
+        <button id="btn-reset-query" class="btn-secondary">Reset Query</button>
+        <p id="query-control-status" role="status" aria-live="polite"></p>
+      </div>
+
       <h2>Legenda Aksesibilitas & PKS</h2>
       <div>
         <div class="legend-item"><span class="swatch" style="background:#22c55e;"></span>Aksesibilitas Tinggi (&le; 25 km)</div>
@@ -121,6 +176,31 @@
               <th data-sort="aksesibilitas">Aksesibilitas &#8597;</th>
               <th data-sort="prioritas">Prioritas &#8597;</th>
               <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="query-results-section" class="table-section" hidden>
+    <div class="panel">
+      <div class="table-header">
+        <h3 id="query-results-title">Hasil Query Spasial</h3>
+      </div>
+      <p id="query-results-message" role="status" aria-live="polite"></p>
+      <div id="query-results-summary" class="query-summary"></div>
+      <div class="table-wrap">
+        <table id="query-results-table">
+          <thead>
+            <tr>
+              <th data-query-sort="kecamatan">Kecamatan ↕</th>
+              <th data-query-sort="sawit_rakyat_ha">Sawit Rakyat (ha) ↕</th>
+              <th data-query-sort="jarak_pks_km">Jarak PKS (km) ↕</th>
+              <th data-query-sort="pks_terdekat">PKS Terdekat ↕</th>
+              <th data-query-sort="jml_pks_50km">PKS ≤50km ↕</th>
+              <th data-query-sort="aksesibilitas">Aksesibilitas ↕</th>
             </tr>
           </thead>
           <tbody></tbody>

@@ -24,6 +24,16 @@ window.WebgisModel = (function () {
     })).sort((a, b) => a.kecamatan.localeCompare(b.kecamatan));
   }
 
+  function getQueryOptions() {
+    const pksFeatures = layers.pks && layers.pks.features ? layers.pks.features : [];
+    return {
+      kecamatan: getKecamatanOptions(),
+      pks: pksFeatures.map(feature => feature.properties.mill_name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b))
+    };
+  }
+
   function getLayersData() {
     return {
       kabupaten: layers.kabupaten,
@@ -37,6 +47,46 @@ window.WebgisModel = (function () {
     return kecamatanFeatures.find(feature => String(feature.properties._id) === String(id));
   }
 
+  function rowsFromFeatures(features, overrides = {}) {
+    return features.map(feature => {
+      const properties = feature.properties;
+      const extra = overrides[String(properties._id)] || {};
+      return {
+        id: properties._id,
+        kecamatan: properties.NAME_3,
+        sawit_rakyat_ha: Number(properties.sawit_rakyat_ha) || 0,
+        jarak_pks_km: extra.jarak_pks_km ?? (Number(properties.jarak_pks_km) || 0),
+        waktu_menit: Number(properties.waktu_menit) || 0,
+        pks_terdekat: extra.pks_terdekat ?? properties.pks_terdekat ?? '',
+        jml_pks_50km: extra.jml_pks_50km ?? (Number(properties.jml_pks_50km) || 0),
+        aksesibilitas: properties.aksesibilitas || 'Rendah',
+        prioritas: properties.prioritas || 'Non-Sentra'
+      };
+    });
+  }
+
+  function calculateKpis(rows) {
+    const totalArea = rows.reduce((sum, row) => sum + row.sawit_rakyat_ha, 0);
+    const productionCenters = rows.filter(row => row.sawit_rakyat_ha > 0);
+    const averageDistance = productionCenters.length
+      ? productionCenters.reduce((sum, row) => sum + row.jarak_pks_km, 0) / productionCenters.length
+      : 0;
+    const areaWithin50Km = rows
+      .filter(row => row.jarak_pks_km <= 50)
+      .reduce((sum, row) => sum + row.sawit_rakyat_ha, 0);
+
+    return {
+      totLuas: totalArea,
+      jumlahPksDalam: layers.stats.jumlah_pks_dalam,
+      avgJarak: averageDistance,
+      pct50: totalArea > 0 ? (100 * areaWithin50Km) / totalArea : 0
+    };
+  }
+
+  function getKpisForRows(rows) {
+    return calculateKpis(rows);
+  }
+
   function filterKecamatan({ kecamatan, aksesibilitas, prioritas }) {
     const features = kecamatanFeatures.filter(feature => {
       const properties = feature.properties;
@@ -46,38 +96,11 @@ window.WebgisModel = (function () {
       return true;
     });
 
-    filteredRows = features.map(feature => {
-      const properties = feature.properties;
-      return {
-        id: properties._id,
-        kecamatan: properties.NAME_3,
-        sawit_rakyat_ha: Number(properties.sawit_rakyat_ha) || 0,
-        jarak_pks_km: Number(properties.jarak_pks_km) || 0,
-        waktu_menit: Number(properties.waktu_menit) || 0,
-        pks_terdekat: properties.pks_terdekat || '',
-        jml_pks_50km: Number(properties.jml_pks_50km) || 0,
-        aksesibilitas: properties.aksesibilitas || 'Rendah',
-        prioritas: properties.prioritas || 'Non-Sentra'
-      };
-    });
-
-    const totalArea = filteredRows.reduce((sum, row) => sum + row.sawit_rakyat_ha, 0);
-    const productionCenters = filteredRows.filter(row => row.sawit_rakyat_ha > 0);
-    const averageDistance = productionCenters.length
-      ? productionCenters.reduce((sum, row) => sum + row.jarak_pks_km, 0) / productionCenters.length
-      : 0;
-    const areaWithin50Km = filteredRows
-      .filter(row => row.jarak_pks_km <= 50)
-      .reduce((sum, row) => sum + row.sawit_rakyat_ha, 0);
+    filteredRows = rowsFromFeatures(features);
 
     return {
       features,
-      kpis: {
-        totLuas: totalArea,
-        jumlahPksDalam: layers.stats.jumlah_pks_dalam,
-        avgJarak: averageDistance,
-        pct50: totalArea > 0 ? (100 * areaWithin50Km) / totalArea : 0
-      }
+      kpis: calculateKpis(filteredRows)
     };
   }
 
@@ -100,13 +123,20 @@ window.WebgisModel = (function () {
     });
   }
 
-  function getChartData() {
-    const rows = kecamatanFeatures.map(feature => ({
-      kecamatan: feature.properties.NAME_3,
-      sawit_rakyat_ha: Number(feature.properties.sawit_rakyat_ha) || 0,
-      jarak_pks_km: Number(feature.properties.jarak_pks_km) || 0,
-      aksesibilitas: feature.properties.aksesibilitas
-    }));
+  function getChartData(features = kecamatanFeatures, resultRows = []) {
+    const resultRowsById = new Map(resultRows.map(row => [String(row.id), row]));
+    const rows = features.map(feature => {
+      const properties = feature.properties;
+      const resultRow = resultRowsById.get(String(properties._id));
+      return {
+        kecamatan: properties.NAME_3,
+        sawit_rakyat_ha: Number(properties.sawit_rakyat_ha) || 0,
+        jarak_pks_km: resultRow
+          ? resultRow.jarak_pks_km
+          : (Number(properties.jarak_pks_km) || 0),
+        aksesibilitas: properties.aksesibilitas
+      };
+    });
     const topLuas = [...rows].sort((a, b) => b.sawit_rakyat_ha - a.sawit_rakyat_ha).slice(0, 10);
     const topJarak = [...rows].sort((a, b) => b.jarak_pks_km - a.jarak_pks_km).slice(0, 10);
     const sumByAccess = level =>
@@ -117,6 +147,159 @@ window.WebgisModel = (function () {
       topJarak,
       proporsi: [sumByAccess('Tinggi'), sumByAccess('Sedang'), sumByAccess('Rendah')]
     };
+  }
+
+  function queryByAttributes(aksesibilitas, minimumArea) {
+    if (!['ALL', 'Tinggi', 'Sedang', 'Rendah'].includes(aksesibilitas)) {
+      throw new Error('Pilih kelas aksesibilitas yang valid.');
+    }
+    if (minimumArea !== null && (!Number.isFinite(minimumArea) || minimumArea < 0)) {
+      throw new Error('Luas minimum harus berupa angka nol atau lebih.');
+    }
+    const features = kecamatanFeatures.filter(feature => {
+      const properties = feature.properties;
+      return (aksesibilitas === 'ALL' || properties.aksesibilitas === aksesibilitas) &&
+        (minimumArea === null || Number(properties.sawit_rakyat_ha) >= minimumArea);
+    });
+    return buildQueryResult('Query atribut kecamatan', features);
+  }
+
+  function requireTurf() {
+    if (!window.turf) throw new Error('Pustaka analisis spasial tidak berhasil dimuat. Muat ulang halaman dan coba lagi.');
+    return window.turf;
+  }
+
+  function getPksFeatures() {
+    return layers.pks && layers.pks.features ? layers.pks.features : [];
+  }
+
+  function getPksByName(name) {
+    return getPksFeatures().find(feature => feature.properties.mill_name === name);
+  }
+
+  function getNearestPks(point) {
+    const turf = requireTurf();
+    const pksFeatures = getPksFeatures();
+    if (!pksFeatures.length) throw new Error('Data lokasi PKS tidak tersedia.');
+    return pksFeatures.reduce((nearest, feature) => {
+      const distance = turf.distance(point, feature, { units: 'kilometers' });
+      return !nearest || distance < nearest.distance
+        ? { feature, distance }
+        : nearest;
+    }, null);
+  }
+
+  function countPksWithin(point, radiusKm) {
+    const turf = requireTurf();
+    return getPksFeatures().filter(feature =>
+      turf.distance(point, feature, { units: 'kilometers' }) <= radiusKm
+    ).length;
+  }
+
+  function buildQueryResult(title, features, options = {}) {
+    const rows = rowsFromFeatures(features, options.rowOverrides);
+    const kpis = calculateKpis(rows);
+    return {
+      title,
+      features,
+      rows,
+      summary: {
+        jumlahKecamatan: features.length,
+        totalLuas: kpis.totLuas,
+        rataJarak: kpis.avgJarak,
+        pct50: kpis.pct50
+      },
+      message: features.length ? '' : (options.emptyMessage || 'Tidak ada kecamatan yang cocok dengan query.')
+    };
+  }
+
+  function queryRadius(millName, radiusKm) {
+    const turf = requireTurf();
+    const allowedRadii = [25, 50, 75];
+    if (!allowedRadii.includes(radiusKm)) throw new Error('Radius harus 25, 50, atau 75 km.');
+    const mill = getPksByName(millName);
+    if (!mill) throw new Error('PKS yang dipilih tidak ditemukan.');
+    const buffer = turf.circle(mill.geometry.coordinates, radiusKm, {
+      steps: 64,
+      units: 'kilometers'
+    });
+    const features = kecamatanFeatures.filter(feature => turf.booleanIntersects(feature, buffer));
+    return {
+      ...buildQueryResult(`Kecamatan dalam radius ${radiusKm} km dari ${millName}`, features),
+      overlayGeometry: buffer.geometry
+    };
+  }
+
+  function queryNearest(kecamatanName) {
+    const turf = requireTurf();
+    const feature = kecamatanFeatures.find(item => item.properties.NAME_3 === kecamatanName);
+    if (!feature) throw new Error('Kecamatan yang dipilih tidak ditemukan.');
+    const representativePoint = turf.pointOnFeature(feature);
+    const nearest = getNearestPks(representativePoint);
+    const overrides = {
+      [String(feature.properties._id)]: {
+        jarak_pks_km: nearest.distance,
+        pks_terdekat: nearest.feature.properties.mill_name,
+        jml_pks_50km: countPksWithin(representativePoint, 50)
+      }
+    };
+    return {
+      ...buildQueryResult(
+        `PKS terdekat untuk ${kecamatanName}`,
+        [feature],
+        { rowOverrides: overrides }
+      ),
+      nearestPks: nearest.feature
+    };
+  }
+
+  function queryPoint(latitude, longitude) {
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw new Error('Koordinat titik pada peta tidak valid.');
+    }
+    const turf = requireTurf();
+    const point = turf.point([longitude, latitude]);
+    const feature = kecamatanFeatures.find(item => turf.booleanPointInPolygon(point, item));
+    const result = {
+      ...buildQueryResult(
+        'Query titik peta',
+        feature ? [feature] : [],
+        { emptyMessage: 'Titik yang dipilih berada di luar semua poligon kecamatan.' }
+      ),
+      clickedPoint: point.geometry
+    };
+    if (!feature) return result;
+
+    const nearest = getNearestPks(point);
+    const overrides = {
+      [String(feature.properties._id)]: {
+        jarak_pks_km: nearest.distance,
+        pks_terdekat: nearest.feature.properties.mill_name,
+        jml_pks_50km: countPksWithin(point, 50)
+      }
+    };
+    return {
+      ...buildQueryResult(
+        'Query titik peta',
+        [feature],
+        { rowOverrides: overrides }
+      ),
+      clickedPoint: point.geometry,
+      nearestPks: nearest.feature
+    };
+  }
+
+  function queryPriority(minimumArea) {
+    if (!Number.isFinite(minimumArea) || minimumArea < 0) {
+      throw new Error('Ambang luas harus berupa angka nol atau lebih.');
+    }
+    const features = kecamatanFeatures.filter(feature => {
+      const properties = feature.properties;
+      return Number(properties.sawit_rakyat_ha) > minimumArea &&
+        (properties.aksesibilitas === 'Rendah' || Number(properties.jml_pks_50km) <= 1);
+    });
+    return buildQueryResult('Query prioritas intervensi', features);
   }
 
   function buildCsvContent() {
@@ -145,12 +328,19 @@ window.WebgisModel = (function () {
     setInitialData,
     setKecamatanFeatures,
     getKecamatanOptions,
+    getQueryOptions,
     getLayersData,
     getFeatureById,
     filterKecamatan,
+    getKpisForRows,
     toggleSort,
     getSortedRows,
     getChartData,
+    queryByAttributes,
+    queryRadius,
+    queryNearest,
+    queryPoint,
+    queryPriority,
     buildCsvContent
   };
 })();

@@ -8,6 +8,13 @@ Dashboard WebGIS untuk melihat sebaran sawit rakyat dan aksesibilitas pabrik kel
 - Filter kecamatan, kelas aksesibilitas, dan prioritas; tabel, KPI, dan grafik.
 - Tambah, ubah, dan hapus fitur kecamatan melalui web. Perubahan disimpan ke MySQL dan langsung diperbarui pada peta, tabel, filter, KPI, dan grafik.
 - Data kecamatan disimpan sebagai atribut JSON dan geometri GeoJSON dalam MySQL.
+- Query spasial untuk filter atribut/prioritas, radius PKS, PKS terdekat, serta identifikasi kecamatan dari titik peta.
+
+## Query spasial
+
+Panel **Query Spasial** berada di sidebar. Pilih jenis query, isi parameter yang diminta, lalu jalankan. Hasil ditampilkan sebagai layer sorotan dan tabel terpisah yang bisa diurutkan; **Reset Query** menghapus hasil/layer sementara. Query titik dijalankan dengan mengaktifkan mode lalu memilih lokasi pada peta. KPI dan grafik hanya mengikuti hasil query saat salah satu filter dashboard aktif; tanpa filter, perilaku dashboard tetap seperti biasa.
+
+Analisis radius dan jarak menggunakan perhitungan geodesik pada koordinat GeoJSON WGS 84 melalui Turf.js yang dimuat dari CDN. Jarak untuk query kecamatan terdekat diukur dari titik representatif di dalam poligon kecamatan ke titik PKS, sehingga berbeda dari jarak jaringan jalan yang disimpan pada atribut kecamatan. Data kebun hanya tersedia sebagai luas agregat per kecamatan, bukan poligon kebun individual: query radius memilih kecamatan yang beririsan dengan buffer dan menjumlahkan seluruh luas sawit agregat kecamatan terpilih. Persentase luas dalam jangkauan menggunakan atribut jarak/aksesibilitas yang tersedia pada data kecamatan.
 
 ## Persyaratan
 
