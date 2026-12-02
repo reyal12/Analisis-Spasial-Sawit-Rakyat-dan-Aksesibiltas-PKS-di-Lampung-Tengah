@@ -1,20 +1,23 @@
 /**
- * View (Tabel & KPI): mengelola dropdown filter, kartu KPI, tabel ringkasan, dan unduhan CSV.
+ * View (Tabel & KPI): mengelola filter, ringkasan, tabel, unduhan CSV, dan form data.
  */
 window.TableView = (function () {
-  /** Mengisi opsi dropdown kecamatan. */
+  let editingId = null;
+  let editingProperties = {};
+
   function populateKecamatanFilter(kecamatanList) {
-    const selKec = document.getElementById('filter-kec');
-    selKec.innerHTML = '<option value="ALL">Semua Kecamatan (28)</option>';
-    kecamatanList.forEach(k => {
-      const opt = document.createElement('option');
-      opt.value = k.kecamatan;
-      opt.textContent = `${k.kecamatan} (${k.sawit_rakyat_ha.toLocaleString('id-ID')} ha)`;
-      selKec.appendChild(opt);
+    const select = document.getElementById('filter-kec');
+    const selectedValue = select.value || 'ALL';
+    select.replaceChildren(new Option(`Semua Kecamatan (${kecamatanList.length})`, 'ALL'));
+    kecamatanList.forEach(kecamatan => {
+      select.add(new Option(
+        `${kecamatan.kecamatan} (${kecamatan.sawit_rakyat_ha.toLocaleString('id-ID')} ha)`,
+        kecamatan.kecamatan
+      ));
     });
+    select.value = kecamatanList.some(item => item.kecamatan === selectedValue) ? selectedValue : 'ALL';
   }
 
-  /** Mengambil nilai filter aktif dari DOM. */
   function getFilterValues() {
     return {
       kecamatan: document.getElementById('filter-kec').value,
@@ -23,45 +26,136 @@ window.TableView = (function () {
     };
   }
 
-  /** Mengatur ulang seluruh dropdown filter ke nilai awal. */
   function resetFilterInputs() {
     document.getElementById('filter-kec').value = 'ALL';
     document.getElementById('filter-aks').value = 'ALL';
     document.getElementById('filter-prio').value = 'ALL';
   }
 
-  /** Memperbarui nilai kartu KPI. */
   function renderKpis({ totLuas, jumlahPksDalam, avgJarak, pct50 }) {
-    document.getElementById('kpi-luas').textContent = Math.round(totLuas).toLocaleString('id-ID') + ' ha';
-    document.getElementById('kpi-pks').textContent = jumlahPksDalam + ' PKS';
-    document.getElementById('kpi-jarak').textContent = avgJarak.toFixed(1) + ' km';
-    document.getElementById('kpi-terjangkau').textContent = pct50.toFixed(1) + '%';
+    document.getElementById('kpi-luas').textContent = `${Math.round(totLuas).toLocaleString('id-ID')} ha`;
+    document.getElementById('kpi-pks').textContent = `${jumlahPksDalam} PKS`;
+    document.getElementById('kpi-jarak').textContent = `${avgJarak.toFixed(1)} km`;
+    document.getElementById('kpi-terjangkau').textContent = `${pct50.toFixed(1)}%`;
   }
 
-  /** Merender baris tabel ringkasan kecamatan. */
   function renderTable(rows) {
     const tbody = document.querySelector('#data-table tbody');
-    tbody.innerHTML = rows.map(r => `
-      <tr>
-        <td>${r.kecamatan}</td>
-        <td>${r.sawit_rakyat_ha.toLocaleString('id-ID')}</td>
-        <td>${r.jarak_pks_km}</td>
-        <td>${r.waktu_menit}</td>
-        <td>${r.pks_terdekat}</td>
-        <td>${r.jml_pks_50km}</td>
-        <td><span class="pill pill-${r.aksesibilitas.toLowerCase()}">${r.aksesibilitas}</span></td>
-        <td>${r.prioritas}</td>
-      </tr>
-    `).join('');
+    const fragment = document.createDocumentFragment();
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      const values = [
+        row.kecamatan,
+        row.sawit_rakyat_ha.toLocaleString('id-ID'),
+        row.jarak_pks_km,
+        row.waktu_menit,
+        row.pks_terdekat,
+        row.jml_pks_50km
+      ];
+      values.forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+
+      const accessCell = document.createElement('td');
+      const accessPill = document.createElement('span');
+      accessPill.className = `pill pill-${row.aksesibilitas.toLowerCase()}`;
+      accessPill.textContent = row.aksesibilitas;
+      accessCell.appendChild(accessPill);
+      tr.appendChild(accessCell);
+
+      const priorityCell = document.createElement('td');
+      priorityCell.textContent = row.prioritas;
+      tr.appendChild(priorityCell);
+
+      const actionsCell = document.createElement('td');
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'btn-row-action';
+      editButton.dataset.editId = row.id;
+      editButton.textContent = 'Ubah';
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'btn-row-action btn-delete';
+      deleteButton.dataset.deleteId = row.id;
+      deleteButton.textContent = 'Hapus';
+      actionsCell.append(editButton, deleteButton);
+      tr.appendChild(actionsCell);
+      fragment.appendChild(tr);
+    });
+    tbody.replaceChildren(fragment);
   }
 
-  /** Memicu unduhan file CSV di browser. */
+  function openCreateDialog() {
+    editingId = null;
+    editingProperties = { kabupaten: 'Lampung Tengah' };
+    document.getElementById('feature-form').reset();
+    document.getElementById('feature-dialog-title').textContent = 'Tambah data kecamatan';
+    document.getElementById('feature-geometry').value = '';
+    document.getElementById('feature-dialog').showModal();
+  }
+
+  function openEditDialog(feature) {
+    editingId = feature.properties._id;
+    editingProperties = { ...feature.properties };
+    const form = document.getElementById('feature-form');
+    Object.entries({
+      NAME_3: 'NAME_3',
+      sawit_rakyat_ha: 'sawit_rakyat_ha',
+      sawit_industri_ha: 'sawit_industri_ha',
+      jarak_pks_km: 'jarak_pks_km',
+      waktu_menit: 'waktu_menit',
+      jml_pks_50km: 'jml_pks_50km',
+      pks_terdekat: 'pks_terdekat',
+      aksesibilitas: 'aksesibilitas',
+      prioritas: 'prioritas'
+    }).forEach(([fieldName, propertyName]) => {
+      form.elements[fieldName].value = feature.properties[propertyName] ?? '';
+    });
+    document.getElementById('feature-geometry').value = JSON.stringify(feature.geometry, null, 2);
+    document.getElementById('feature-dialog-title').textContent = `Ubah data: ${feature.properties.NAME_3}`;
+    document.getElementById('feature-dialog').showModal();
+  }
+
+  function getFeatureFormData() {
+    const form = document.getElementById('feature-form');
+    const properties = { ...editingProperties };
+    ['sawit_rakyat_ha', 'sawit_industri_ha', 'jarak_pks_km', 'waktu_menit', 'jml_pks_50km'].forEach(key => {
+      properties[key] = Number(form.elements[key].value);
+    });
+    ['NAME_3', 'pks_terdekat', 'aksesibilitas', 'prioritas'].forEach(key => {
+      properties[key] = form.elements[key].value.trim();
+    });
+
+    return {
+      id: editingId,
+      feature: {
+        type: 'Feature',
+        properties,
+        geometry: JSON.parse(document.getElementById('feature-geometry').value)
+      }
+    };
+  }
+
+  function closeFeatureDialog() {
+    document.getElementById('feature-dialog').close();
+  }
+
+  function showStatus(message, isError = false) {
+    const status = document.getElementById('crud-status');
+    status.textContent = message;
+    status.classList.toggle('status-error', isError);
+  }
+
   function downloadCsv(csvContent, filename) {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   return {
@@ -70,6 +164,11 @@ window.TableView = (function () {
     resetFilterInputs,
     renderKpis,
     renderTable,
+    openCreateDialog,
+    openEditDialog,
+    getFeatureFormData,
+    closeFeatureDialog,
+    showStatus,
     downloadCsv
   };
 })();

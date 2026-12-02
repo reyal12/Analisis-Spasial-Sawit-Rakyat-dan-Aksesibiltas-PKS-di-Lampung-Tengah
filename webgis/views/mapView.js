@@ -12,6 +12,16 @@ window.MapView = (function () {
     return '#ef4444';
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
+  }
+
   /** Menginisialisasi peta Leaflet beserta seluruh layer dasar dan tematik. */
   function init(layersData) {
     map = L.map('map');
@@ -33,13 +43,13 @@ window.MapView = (function () {
       onEachFeature: (f, layer) => {
         const p = f.properties;
         layer.bindPopup(`
-          <b>Kec. ${p.NAME_3}</b><br>
+          <b>Kec. ${escapeHtml(p.NAME_3)}</b><br>
           Sawit Rakyat: <b>${Number(p.sawit_rakyat_ha).toLocaleString('id-ID')} ha</b><br>
           Sawit Industri: ${Number(p.sawit_industri_ha).toLocaleString('id-ID')} ha<br>
-          Jarak PKS Terdekat: <b>${p.jarak_pks_km} km</b> (${p.waktu_menit} menit)<br>
-          PKS Terdekat: <b>${p.pks_terdekat}</b><br>
-          Jumlah PKS (&le;50 km): <b>${p.jml_pks_50km}</b><br>
-          Aksesibilitas: <b>${p.aksesibilitas}</b> | ${p.prioritas}
+          Jarak PKS Terdekat: <b>${escapeHtml(p.jarak_pks_km)} km</b> (${escapeHtml(p.waktu_menit)} menit)<br>
+          PKS Terdekat: <b>${escapeHtml(p.pks_terdekat)}</b><br>
+          Jumlah PKS (&le;50 km): <b>${escapeHtml(p.jml_pks_50km)}</b><br>
+          Aksesibilitas: <b>${escapeHtml(p.aksesibilitas)}</b> | ${escapeHtml(p.prioritas)}
         `);
       }
     }).addTo(map);
@@ -77,10 +87,10 @@ window.MapView = (function () {
       onEachFeature: (f, layer) => {
         const p = f.properties;
         layer.bindPopup(`
-          <b>PKS ${p.mill_name}</b> (${p.dalam_lamteng ? 'Dalam Kab.' : 'Perbatasan'})<br>
-          Perusahaan: ${p.company || '-'}<br>
-          Grup: ${p.group_name || '-'}<br>
-          Kapasitas: <b>${p.capacity_tph > 0 ? p.capacity_tph + ' ton TBS/jam' : 'Tidak Diketahui'}</b>
+          <b>PKS ${escapeHtml(p.mill_name)}</b> (${p.dalam_lamteng ? 'Dalam Kab.' : 'Perbatasan'})<br>
+          Perusahaan: ${escapeHtml(p.company || '-')}<br>
+          Grup: ${escapeHtml(p.group_name || '-')}<br>
+          Kapasitas: <b>${escapeHtml(p.capacity_tph > 0 ? p.capacity_tph + ' ton TBS/jam' : 'Tidak Diketahui')}</b>
         `);
       }
     }).addTo(map);

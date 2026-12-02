@@ -1,0 +1,16 @@
+CREATE DATABASE IF NOT EXISTS webgis_sawit
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE webgis_sawit;
+
+CREATE TABLE IF NOT EXISTS kecamatan_features (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kecamatan_name VARCHAR(120) NOT NULL,
+  properties JSON NOT NULL,
+  geometry JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_kecamatan_features_name (kecamatan_name)
+) ENGINE=InnoDB;

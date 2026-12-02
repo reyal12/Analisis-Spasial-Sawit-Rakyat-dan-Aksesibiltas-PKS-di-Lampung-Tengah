@@ -102,8 +102,12 @@
     <div class="panel">
       <div class="table-header">
         <h3>Tabel Ringkasan Aksesibilitas Sawit Rakyat per Kecamatan (Kab. Lampung Tengah)</h3>
-        <button id="btn-export" class="btn-primary btn-export">Ekspor CSV</button>
+        <div class="table-actions">
+          <button id="btn-add-feature" class="btn-primary btn-export">Tambah Kecamatan</button>
+          <button id="btn-export" class="btn-primary btn-export">Ekspor CSV</button>
+        </div>
       </div>
+      <p id="crud-status" role="status" aria-live="polite"></p>
       <div class="table-wrap">
         <table id="data-table">
           <thead>
@@ -116,6 +120,7 @@
               <th data-sort="jml_pks_50km">PKS &le;50km &#8597;</th>
               <th data-sort="aksesibilitas">Aksesibilitas &#8597;</th>
               <th data-sort="prioritas">Prioritas &#8597;</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -124,8 +129,62 @@
     </div>
   </section>
 
+  <dialog id="feature-dialog">
+    <form id="feature-form">
+      <div class="dialog-header">
+        <h2 id="feature-dialog-title">Tambah data kecamatan</h2>
+        <button type="button" id="btn-close-dialog" class="btn-secondary dialog-close" aria-label="Tutup">Tutup</button>
+      </div>
+      <div class="form-grid">
+        <label>Nama kecamatan
+          <input name="NAME_3" type="text" maxlength="120" required />
+        </label>
+        <label>Sawit rakyat (ha)
+          <input name="sawit_rakyat_ha" type="number" min="0" step="any" required />
+        </label>
+        <label>Sawit industri (ha)
+          <input name="sawit_industri_ha" type="number" min="0" step="any" required />
+        </label>
+        <label>Jarak ke PKS (km)
+          <input name="jarak_pks_km" type="number" min="0" step="any" required />
+        </label>
+        <label>Waktu (menit)
+          <input name="waktu_menit" type="number" min="0" step="any" required />
+        </label>
+        <label>Jumlah PKS dalam 50 km
+          <input name="jml_pks_50km" type="number" min="0" step="1" required />
+        </label>
+        <label>PKS terdekat
+          <input name="pks_terdekat" type="text" required />
+        </label>
+        <label>Kelas aksesibilitas
+          <select name="aksesibilitas" required>
+            <option value="Tinggi">Tinggi</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Rendah">Rendah</option>
+          </select>
+        </label>
+        <label>Prioritas
+          <select name="prioritas" required>
+            <option value="Prioritas 1 (Tinggi)">Prioritas 1 (Tinggi)</option>
+            <option value="Prioritas 2 (Sedang)">Prioritas 2 (Sedang)</option>
+            <option value="Prioritas 3 (Rendah)">Prioritas 3 (Rendah)</option>
+            <option value="Non-Sentra">Non-Sentra</option>
+          </select>
+        </label>
+      </div>
+      <label class="geometry-label" for="feature-geometry">Geometri GeoJSON</label>
+      <p class="form-help">Tempel bagian geometry dari GeoJSON (koordinat dalam longitude/latitude, WGS 84).</p>
+      <textarea id="feature-geometry" name="geometry" rows="6" required spellcheck="false"></textarea>
+      <div class="dialog-actions">
+        <button type="button" id="btn-cancel-dialog" class="btn-secondary">Batal</button>
+        <button type="submit" class="btn-primary">Simpan ke MySQL</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Model -->
-  <script src="models/data_layers.js"></script>
+  <script src="services/webgisApi.js"></script>
   <script src="models/webgisModel.js"></script>
 
   <!-- View -->

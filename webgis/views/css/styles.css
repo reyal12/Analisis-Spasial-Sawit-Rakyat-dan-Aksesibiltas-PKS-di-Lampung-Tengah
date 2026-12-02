@@ -47,7 +47,10 @@ select, button {
 
 .table-section { padding: 0 24px 24px; }
 .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+.table-actions { display: flex; gap: 8px; }
 .btn-export { width: auto; padding: 6px 14px; }
+#crud-status { min-height: 1.2em; margin: -4px 0 8px; color: #34d399; font-size: 0.82rem; }
+#crud-status.status-error { color: #f87171; }
 .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px; }
 table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #334155; }
@@ -58,3 +61,28 @@ tr:hover { background: rgba(51, 65, 85, 0.45); }
 .pill-tinggi { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
 .pill-sedang { background: rgba(250, 204, 21, 0.2); color: #facc15; }
 .pill-rendah { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.btn-row-action { width: auto; padding: 4px 8px; margin-right: 5px; cursor: pointer; }
+.btn-delete { background: #7f1d1d; border-color: #b91c1c; }
+dialog {
+  width: min(680px, calc(100% - 24px)); max-height: 90vh; margin: auto;
+  padding: 20px; color: #f8fafc; background: #1e293b; border: 1px solid #475569; border-radius: 12px;
+}
+dialog::backdrop { background: rgba(2, 6, 23, 0.75); }
+.dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.dialog-header h2 { font-size: 1.05rem; }
+.dialog-close { width: auto; padding: 6px 10px; cursor: pointer; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-grid label, .geometry-label { display: block; color: #cbd5e1; font-size: 0.8rem; font-weight: 600; }
+.form-grid input, .form-grid select, #feature-geometry {
+  width: 100%; margin-top: 5px; padding: 8px 10px; color: #f8fafc;
+  background: #0f172a; border: 1px solid #475569; border-radius: 6px; font: inherit;
+}
+.form-help { margin: 4px 0 6px; color: #94a3b8; font-size: 0.75rem; }
+#feature-geometry { resize: vertical; font-family: Consolas, monospace; font-size: 0.78rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dialog-actions button { width: auto; padding: 8px 14px; cursor: pointer; }
+@media (max-width: 600px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .table-actions { width: 100%; }
+  .table-actions button { flex: 1; }
+}
