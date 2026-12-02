@@ -1,1 +1,1 @@
-# Analisis-Spasial-Sawit-Rakyat-dan-Aksesibiltas-PKS-di-Lampung-Tengah
+# Analisis-Spasial-Sawit-Rakyat-dan-Aksesibiltas-Pelayanan-Kebun-Sawit-di-Lampung-Tengah

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Sawit Rakyat & Aksesibilitas PKS - Kab. Lampung Tengah</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="data_layers.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; }
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+      padding: 14px 24px; border-bottom: 1px solid #1e293b;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; color: #ecfdf5; }
+    header p { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+    .badge-crs { background: #1e293b; color: #34d399; padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; border: 1px solid #334155; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 14px 24px; }
+    .kpi-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; }
+    .kpi-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 700; color: #f8fafc; margin-top: 4px; }
+    .kpi-sub { font-size: 0.75rem; color: #34d399; margin-top: 2px; }
+
+    .main-layout { display: grid; grid-template-columns: 300px 1fr; gap: 14px; padding: 0 24px 14px; }
+    @media (max-width: 960px) { .main-layout { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px;
+      display: flex; flex-direction: column; gap: 14px; max-height: 580px; overflow-y: auto;
+    }
+    .sidebar h2 { font-size: 0.9rem; color: #e2e8f0; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+    label { font-size: 0.78rem; color: #cbd5e1; display: block; margin-bottom: 4px; font-weight: 600; }
+    select, button {
+      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 0.82rem;
+    }
+    .btn-primary { background: #059669; border-color: #10b981; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: #047857; }
+    .btn-secondary { background: #334155; border-color: #475569; font-weight: 600; cursor: pointer; }
+    .btn-secondary:hover { background: #475569; }
+
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 5px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
+
+    #map { height: 580px; border-radius: 10px; border: 1px solid #334155; z-index: 1; }
+
+    .charts-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; padding: 0 24px 14px; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    .panel h3 { font-size: 0.92rem; color: #e2e8f0; margin-bottom: 10px; }
+
+    .table-section { padding: 0 24px 24px; }
+    .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; position: sticky; top: 0; cursor: pointer; user-select: none; }
+    th:hover { color: #f8fafc; }
+    tr:hover { background: rgba(51, 65, 85, 0.45); }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; display: inline-block; }
+    .pill-tinggi { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .pill-sedang { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .pill-rendah { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Dashboard SIG: Sebaran Kebun Sawit Rakyat & Aksesibilitas PKS</h1>
+      <p>Kabupaten Lampung Tengah (28 Kecamatan) | Sumber: Descals (2024), Trase, OSM, GADM</p>
+    </div>
+    <span class="badge-crs">WGS 84 / UTM Zona 48S (EPSG:32748)</span>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Luas Sawit Rakyat</div>
+      <div class="kpi-val" id="kpi-luas">-</div>
+      <div class="kpi-sub">Kab. Lampung Tengah (Descals 2024)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Jumlah PKS (Lampung Tengah)</div>
+      <div class="kpi-val" id="kpi-pks">-</div>
+      <div class="kpi-sub">+ 2 PKS perbatasan dalam radius 20 km</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Rata-rata Jarak ke PKS</div>
+      <div class="kpi-val" id="kpi-jarak">-</div>
+      <div class="kpi-sub">Berdasarkan jaringan jalan (Network Analysis)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Kebun Terjangkau (&le; 50 km)</div>
+      <div class="kpi-val" id="kpi-terjangkau">-</div>
+      <div class="kpi-sub">Persentase luas sawit rakyat</div>
+    </div>
+  </section>
+
+  <section class="main-layout">
+    <aside class="sidebar">
+      <h2>Filter Kecamatan & Aksesibilitas</h2>
+      <div>
+        <label for="filter-kec">Kecamatan</label>
+        <select id="filter-kec"></select>
+      </div>
+      <div>
+        <label for="filter-aks">Kelas Aksesibilitas</label>
+        <select id="filter-aks">
+          <option value="ALL">Semua Kelas</option>
+          <option value="Tinggi">Tinggi (&le; 25 km)</option>
+          <option value="Sedang">Sedang (25 - 50 km)</option>
+          <option value="Rendah">Rendah (&gt; 50 km)</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-prio">Prioritas Intervensi</label>
+        <select id="filter-prio">
+          <option value="ALL">Semua Prioritas</option>
+          <option value="Prioritas 1 (Tinggi)">Prioritas 1 (Tinggi)</option>
+          <option value="Prioritas 2 (Sedang)">Prioritas 2 (Sedang)</option>
+          <option value="Prioritas 3 (Rendah)">Prioritas 3 (Rendah)</option>
+        </select>
+      </div>
+      <button class="btn-secondary" onclick="resetFilters()">Reset ke Seluruh Lampung Tengah</button>
+
+      <h2>Legenda Aksesibilitas & PKS</h2>
+      <div>
+        <div class="legend-item"><span class="swatch" style="background:#22c55e;"></span>Aksesibilitas Tinggi (&le; 25 km)</div>
+        <div class="legend-item"><span class="swatch" style="background:#facc15;"></span>Aksesibilitas Sedang (25 - 50 km)</div>
+        <div class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Aksesibilitas Rendah (&gt; 50 km)</div>
+        <div class="legend-item"><span class="swatch" style="background:#dc2626; border-radius:50%;"></span>PKS Kapasitas Besar (&gt;60 tph)</div>
+        <div class="legend-item"><span class="swatch" style="background:#f97316; border-radius:50%;"></span>PKS Kapasitas Sedang (30-60 tph)</div>
+        <div class="legend-item"><span class="swatch" style="background:#eab308; border-radius:50%;"></span>PKS Kecil / Tidak Diketahui</div>
+        <div class="legend-item"><span class="swatch" style="background:#0284c7; height:3px;"></span>Rute Kebun ke PKS Terdekat</div>
+      </div>
+    </aside>
+
+    <div id="map"></div>
+  </section>
+
+  <section class="charts-section">
+    <div class="panel">
+      <h3>Top 10 Kecamatan Sentra Sawit Rakyat (ha)</h3>
+      <canvas id="chart-luas" height="210"></canvas>
+    </div>
+    <div class="panel">
+      <h3>10 Kecamatan dengan Jarak ke PKS Terjauh (km)</h3>
+      <canvas id="chart-jarak" height="210"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Proporsi Luas Kebun Menurut Kelas Aksesibilitas</h3>
+      <canvas id="chart-prop" height="210"></canvas>
+    </div>
+  </section>
+
+  <section class="table-section">
+    <div class="panel">
+      <div class="table-header">
+        <h3>Tabel Ringkasan Aksesibilitas Sawit Rakyat per Kecamatan (Kab. Lampung Tengah)</h3>
+        <button class="btn-primary" style="width:auto; padding:6px 14px;" onclick="exportCSV()">Ekspor CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="data-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('kecamatan')">Kecamatan &#8597;</th>
+              <th onclick="sortTable('sawit_rakyat_ha')">Sawit Rakyat (ha) &#8597;</th>
+              <th onclick="sortTable('jarak_pks_km')">Jarak PKS (km) &#8597;</th>
+              <th onclick="sortTable('waktu_menit')">Waktu (menit) &#8597;</th>
+              <th onclick="sortTable('pks_terdekat')">PKS Terdekat &#8597;</th>
+              <th onclick="sortTable('jml_pks_50km')">PKS &le;50km &#8597;</th>
+              <th onclick="sortTable('aksesibilitas')">Aksesibilitas &#8597;</th>
+              <th onclick="sortTable('prioritas')">Prioritas &#8597;</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const D = window.WEBGIS_DATA;
+    const map = L.map('map');
+
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const sat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      attribution: 'Google Satellite'
+    });
+
+    function aksColor(a) {
+      return a === 'Tinggi' ? '#22c55e' : (a === 'Sedang' ? '#facc15' : '#ef4444');
+    }
+
+    let kecLayer = L.geoJSON(null, {
+      style: f => ({
+        fillColor: aksColor(f.properties.aksesibilitas),
+        weight: 1.1,
+        color: '#334155',
+        fillOpacity: 0.62
+      }),
+      onEachFeature: (f, layer) => {
+        const p = f.properties;
+        layer.bindPopup(`
+          <b>Kec. ${p.NAME_3}</b><br>
+          Sawit Rakyat: <b>${Number(p.sawit_rakyat_ha).toLocaleString('id-ID')} ha</b><br>
+          Sawit Industri: ${Number(p.sawit_industri_ha).toLocaleString('id-ID')} ha<br>
+          Jarak PKS Terdekat: <b>${p.jarak_pks_km} km</b> (${p.waktu_menit} menit)<br>
+          PKS Terdekat: <b>${p.pks_terdekat}</b><br>
+          Jumlah PKS (&le;50 km): <b>${p.jml_pks_50km}</b><br>
+          Aksesibilitas: <b>${p.aksesibilitas}</b> | ${p.prioritas}
+        `);
+      }
+    }).addTo(map);
+
+    const kabLayer = L.geoJSON(D.kabupaten, {
+      style: { fillOpacity: 0, weight: 2.5, color: '#0f172a' }
+    }).addTo(map);
+    map.fitBounds(kabLayer.getBounds(), { padding: [15, 15] });
+
+    const saLayer = L.geoJSON(D.service_area, {
+      style: f => ({
+        fillColor: f.properties.radius_km === 25 ? '#22c55e' : (f.properties.radius_km === 50 ? '#facc15' : '#fb923c'),
+        color: '#475569', weight: 1, fillOpacity: 0.25
+      })
+    });
+
+    const ruteLayer = L.geoJSON(D.rute, {
+      style: { color: '#0284c7', weight: 2.0, dashArray: '4 4', opacity: 0.9 }
+    }).addTo(map);
+
+    const pksLayer = L.geoJSON(D.pks, {
+      pointToLayer: (f, latlng) => {
+        const cap = f.properties.capacity_tph;
+        const col = cap > 60 ? '#dc2626' : (cap >= 30 ? '#f97316' : '#eab308');
+        return L.circleMarker(latlng, {
+          radius: cap > 60 ? 8.5 : (cap >= 30 ? 7 : 5.5),
+          fillColor: col, color: '#ffffff', weight: 1.5, fillOpacity: 0.95
+        });
+      },
+      onEachFeature: (f, layer) => {
+        const p = f.properties;
+        layer.bindPopup(`
+          <b>PKS ${p.mill_name}</b> (${p.dalam_lamteng ? 'Dalam Kab.' : 'Perbatasan'})<br>
+          Perusahaan: ${p.company || '-'}<br>
+          Grup: ${p.group_name || '-'}<br>
+          Kapasitas: <b>${p.capacity_tph > 0 ? p.capacity_tph + ' ton TBS/jam' : 'Tidak Diketahui'}</b>
+        `);
+      }
+    }).addTo(map);
+
+    L.control.layers(
+      { "OpenStreetMap": osm, "Google Satellite": sat },
+      {
+        "Tingkat Aksesibilitas (Kecamatan)": kecLayer,
+        "Batas Kab. Lampung Tengah": kabLayer,
+        "Lokasi PKS": pksLayer,
+        "Rute Kebun ke PKS Terdekat": ruteLayer,
+        "Area Layanan PKS (25/50/75 km)": saLayer
+      }
+    ).addTo(map);
+
+    const selKec = document.getElementById('filter-kec');
+    selKec.innerHTML = '<option value="ALL">Semua Kecamatan (28)</option>';
+    D.stats.kecamatan.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k.kecamatan;
+      opt.textContent = `${k.kecamatan} (${k.sawit_rakyat_ha.toLocaleString('id-ID')} ha)`;
+      selKec.appendChild(opt);
+    });
+
+    let filteredKec = [];
+    let sortKey = 'sawit_rakyat_ha';
+    let sortAsc = false;
+
+    function applyFilters() {
+      const kec = selKec.value;
+      const aks = document.getElementById('filter-aks').value;
+      const prio = document.getElementById('filter-prio').value;
+
+      const feats = D.kecamatan.features.filter(f => {
+        const p = f.properties;
+        if (kec !== 'ALL' && p.NAME_3 !== kec) return false;
+        if (aks !== 'ALL' && p.aksesibilitas !== aks) return false;
+        if (prio !== 'ALL' && p.prioritas !== prio) return false;
+        return true;
+      });
+
+      kecLayer.clearLayers();
+      kecLayer.addData({ type: 'FeatureCollection', features: feats });
+      if (feats.length > 0 && kec !== 'ALL') {
+        map.fitBounds(kecLayer.getBounds(), { padding: [25, 25] });
+      }
+
+      filteredKec = feats.map(f => ({
+        kecamatan: f.properties.NAME_3,
+        sawit_rakyat_ha: f.properties.sawit_rakyat_ha,
+        jarak_pks_km: f.properties.jarak_pks_km,
+        waktu_menit: f.properties.waktu_menit,
+        pks_terdekat: f.properties.pks_terdekat,
+        jml_pks_50km: f.properties.jml_pks_50km,
+        aksesibilitas: f.properties.aksesibilitas,
+        prioritas: f.properties.prioritas
+      }));
+
+      const totLuas = filteredKec.reduce((s, r) => s + r.sawit_rakyat_ha, 0);
+      const sentra = filteredKec.filter(r => r.sawit_rakyat_ha > 0);
+      const avgJarak = sentra.length ? sentra.reduce((s, r) => s + r.jarak_pks_km, 0) / sentra.length : 0;
+      const luas50 = filteredKec.filter(r => r.jarak_pks_km <= 50).reduce((s, r) => s + r.sawit_rakyat_ha, 0);
+      const pct50 = totLuas > 0 ? (100 * luas50 / totLuas) : 0;
+
+      document.getElementById('kpi-luas').textContent = Math.round(totLuas).toLocaleString('id-ID') + ' ha';
+      document.getElementById('kpi-pks').textContent = D.stats.jumlah_pks_dalam + ' PKS';
+      document.getElementById('kpi-jarak').textContent = avgJarak.toFixed(1) + ' km';
+      document.getElementById('kpi-terjangkau').textContent = pct50.toFixed(1) + '%';
+
+      renderTable();
+    }
+
+    function resetFilters() {
+      selKec.value = 'ALL';
+      document.getElementById('filter-aks').value = 'ALL';
+      document.getElementById('filter-prio').value = 'ALL';
+      applyFilters();
+      map.fitBounds(kabLayer.getBounds(), { padding: [15, 15] });
+    }
+
+    function sortTable(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = false; }
+      renderTable();
+    }
+
+    function renderTable() {
+      const rows = [...filteredKec].sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        if (typeof va === 'number') return sortAsc ? va - vb : vb - va;
+        return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+      });
+      const tbody = document.querySelector('#data-table tbody');
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.kecamatan}</td>
+          <td>${r.sawit_rakyat_ha.toLocaleString('id-ID')}</td>
+          <td>${r.jarak_pks_km}</td>
+          <td>${r.waktu_menit}</td>
+          <td>${r.pks_terdekat}</td>
+          <td>${r.jml_pks_50km}</td>
+          <td><span class="pill pill-${r.aksesibilitas.toLowerCase()}">${r.aksesibilitas}</span></td>
+          <td>${r.prioritas}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportCSV() {
+      const headers = ['Kecamatan','Sawit_Rakyat_ha','Jarak_PKS_km','Waktu_menit','PKS_Terdekat','Jml_PKS_50km','Aksesibilitas','Prioritas'];
+      const lines = [headers.join(',')];
+      filteredKec.forEach(r => {
+        lines.push([r.kecamatan, r.sawit_rakyat_ha, r.jarak_pks_km, r.waktu_menit, `"${r.pks_terdekat}"`, r.jml_pks_50km, r.aksesibilitas, `"${r.prioritas}"`].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ringkasan_sawit_lampung_tengah.csv';
+      a.click();
+    }
+
+    ['filter-kec', 'filter-aks', 'filter-prio'].forEach(id => document.getElementById(id).addEventListener('change', applyFilters));
+
+    const topLuas = [...D.stats.kecamatan].sort((a, b) => b.sawit_rakyat_ha - a.sawit_rakyat_ha).slice(0, 10);
+    new Chart(document.getElementById('chart-luas'), {
+      type: 'bar',
+      data: {
+        labels: topLuas.map(k => k.kecamatan),
+        datasets: [{ label: 'Sawit Rakyat (ha)', data: topLuas.map(k => k.sawit_rakyat_ha), backgroundColor: '#22c55e' }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8' } } } }
+    });
+
+    const topJarak = [...D.stats.kecamatan].sort((a, b) => b.jarak_pks_km - a.jarak_pks_km).slice(0, 10);
+    new Chart(document.getElementById('chart-jarak'), {
+      type: 'bar',
+      data: {
+        labels: topJarak.map(k => k.kecamatan),
+        datasets: [{ label: 'Jarak ke PKS (km)', data: topJarak.map(k => k.jarak_pks_km), backgroundColor: '#38bdf8' }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8' } } } }
+    });
+
+    const totT = D.stats.kecamatan.filter(k => k.aksesibilitas === 'Tinggi').reduce((s, k) => s + k.sawit_rakyat_ha, 0);
+    const totS = D.stats.kecamatan.filter(k => k.aksesibilitas === 'Sedang').reduce((s, k) => s + k.sawit_rakyat_ha, 0);
+    const totR = D.stats.kecamatan.filter(k => k.aksesibilitas === 'Rendah').reduce((s, k) => s + k.sawit_rakyat_ha, 0);
+    new Chart(document.getElementById('chart-prop'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Tinggi (<=25 km)', 'Sedang (25-50 km)', 'Rendah (>50 km)'],
+        datasets: [{ data: [totT, totS, totR], backgroundColor: ['#22c55e', '#facc15', '#ef4444'] }]
+      },
+      options: { plugins: { legend: { labels: { color: '#e2e8f0' } } } }
+    });
+
+    applyFilters();
+  </script>
+</body>
+</html>
