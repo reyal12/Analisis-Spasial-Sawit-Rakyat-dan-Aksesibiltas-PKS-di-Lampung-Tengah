@@ -1,6 +1,3 @@
-/**
- * Controller: mengatur alur data antara WebgisModel, views, dan API.
- */
 window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) {
   let activeQueryResult = null;
   let queryClickArmed = false;

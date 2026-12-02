@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WebGIS Sawit Rakyat & Aksesibilitas PKS - Kab. Lampung Tengah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="views/css/styles.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -11,205 +14,214 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <header>
+  <header class="wrap masthead">
     <div>
-      <h1>Dashboard SIG: Sebaran Kebun Sawit Rakyat & Aksesibilitas PKS</h1>
-      <p>Kabupaten Lampung Tengah (28 Kecamatan) | Sumber: Descals (2024), Trase, OSM, GADM</p>
+      <p class="eyebrow">Lembar 01 · Kab. Lampung Tengah · <span id="header-kec-count">--</span> Kecamatan</p>
+      <h1><span class="wobble" aria-hidden="true">🌴</span>Sebaran Kebun Sawit Rakyat <span class="hl">&amp; Aksesibilitas PKS</span></h1>
     </div>
-    <span class="badge-crs">WGS 84 / UTM Zona 48S (EPSG:32748)</span>
+    <dl class="chunky meta">
+      <dt>Proyeksi</dt><dd>UTM 48S · EPSG:32748</dd>
+      <dt>Sumber</dt><dd>Descals 2024, Trase, OSM, GADM</dd>
+    </dl>
   </header>
 
-  <section class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">Total Luas Sawit Rakyat</div>
-      <div class="kpi-val" id="kpi-luas">-</div>
-      <div class="kpi-sub">Kab. Lampung Tengah (Descals 2024)</div>
+  <section class="wrap figures">
+    <div class="chunky figure bg-mint">
+      <div class="fig-top"><span>Luas sawit rakyat</span><span class="emo" aria-hidden="true">🌱</span></div>
+      <div class="fig-val"><span id="kpi-luas">-</span><small>ha</small></div>
+      <p>Tutupan Descals (2024)</p>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Jumlah PKS (Lampung Tengah)</div>
-      <div class="kpi-val" id="kpi-pks">-</div>
-      <div class="kpi-sub">+ 2 PKS perbatasan dalam radius 20 km</div>
+    <div class="chunky figure bg-sun">
+      <div class="fig-top"><span>Pabrik kelapa sawit</span><span class="emo" aria-hidden="true">🏭</span></div>
+      <div class="fig-val"><span id="kpi-pks">-</span><small>unit</small></div>
+      <p>+ 2 PKS perbatasan, radius 20 km</p>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Rata-rata Jarak ke PKS</div>
-      <div class="kpi-val" id="kpi-jarak">-</div>
-      <div class="kpi-sub">Berdasarkan jaringan jalan (Network Analysis)</div>
+    <div class="chunky figure bg-sky">
+      <div class="fig-top"><span>Jarak rata-rata ke PKS</span><span class="emo" aria-hidden="true">🛻</span></div>
+      <div class="fig-val"><span id="kpi-jarak">-</span><small>km</small></div>
+      <p>Tertimbang luas · analisis jaringan jalan</p>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Kebun Terjangkau (&le; 50 km)</div>
-      <div class="kpi-val" id="kpi-terjangkau">-</div>
-      <div class="kpi-sub">Persentase luas sawit rakyat</div>
+    <div class="chunky figure bg-blush">
+      <div class="fig-top"><span>Terjangkau ≤ 50 km</span><span class="emo" aria-hidden="true">🎯</span></div>
+      <div class="fig-val"><span id="kpi-terjangkau">-</span><small>%</small></div>
+      <p>Dari total luas sawit rakyat</p>
     </div>
   </section>
 
-  <section class="main-layout">
-    <aside class="sidebar">
-      <h2>Filter Kecamatan & Aksesibilitas</h2>
-      <div>
-        <label for="filter-kec">Kecamatan</label>
-        <select id="filter-kec"></select>
-      </div>
-      <div>
-        <label for="filter-aks">Kelas Aksesibilitas</label>
-        <select id="filter-aks">
-          <option value="ALL">Semua Kelas</option>
-          <option value="Tinggi">Tinggi (&le; 25 km)</option>
-          <option value="Sedang">Sedang (25 - 50 km)</option>
-          <option value="Rendah">Rendah (&gt; 50 km)</option>
-        </select>
-      </div>
-      <div>
-        <label for="filter-prio">Prioritas Intervensi</label>
-        <select id="filter-prio">
-          <option value="ALL">Semua Prioritas</option>
-          <option value="Prioritas 1 (Tinggi)">Prioritas 1 (Tinggi)</option>
-          <option value="Prioritas 2 (Sedang)">Prioritas 2 (Sedang)</option>
-          <option value="Prioritas 3 (Rendah)">Prioritas 3 (Rendah)</option>
-        </select>
-      </div>
-      <button id="btn-reset" class="btn-secondary">Reset ke Seluruh Lampung Tengah</button>
+  <section class="main-layout wrap mapgrid">
+    <div class="chunky mapbox">
+      <div id="map"></div>
+      <div class="map-badge"><span class="muted">Menampilkan</span> <span id="countKec">--</span> kecamatan</div>
+    </div>
 
-      <h2>Query Spasial</h2>
-      <div class="query-controls">
-        <label for="query-type">Jenis query</label>
-        <select id="query-type">
-          <option value="attribute">Atribut kecamatan</option>
-          <option value="buffer">Radius dari PKS</option>
-          <option value="nearest">PKS terdekat kecamatan</option>
-          <option value="point">Informasi titik peta</option>
-          <option value="priority">Prioritas intervensi</option>
-        </select>
-
-        <div class="query-fields" data-query-fields="attribute">
-          <label for="query-accessibility">Kelas aksesibilitas</label>
-          <select id="query-accessibility">
+    <aside class="sidebar chunky panel">
+      <h3 class="panel-head">Filter</h3>
+      <div class="panel-body fields">
+        <label for="filter-kec"><span>Kecamatan</span><select id="filter-kec" class="sig-input"></select></label>
+        <label for="filter-aks">
+          <span>Kelas aksesibilitas</span>
+          <select id="filter-aks" class="sig-input">
             <option value="ALL">Semua kelas</option>
-            <option value="Tinggi">Tinggi</option>
-            <option value="Sedang">Sedang</option>
-            <option value="Rendah">Rendah</option>
+            <option value="Tinggi">Tinggi (≤ 25 km)</option>
+            <option value="Sedang">Sedang (25–50 km)</option>
+            <option value="Rendah">Rendah (&gt; 50 km)</option>
           </select>
-          <label for="query-min-area">Luas sawit minimum (ha)</label>
-          <input id="query-min-area" type="number" min="0" step="any" placeholder="Opsional" />
+        </label>
+        <label for="filter-prio">
+          <span>Prioritas intervensi</span>
+          <select id="filter-prio" class="sig-input">
+            <option value="ALL">Semua prioritas</option>
+            <option value="Prioritas 1 (Tinggi)">Prioritas 1 — Tinggi</option>
+            <option value="Prioritas 2 (Sedang)">Prioritas 2 — Sedang</option>
+            <option value="Prioritas 3 (Rendah)">Prioritas 3 — Rendah</option>
+          </select>
+        </label>
+      </div>
+
+      <h3 class="panel-head">Kelas aksesibilitas</h3>
+      <div class="panel-body">
+        <p class="hint">Gunakan filter kelas di atas untuk menyaring kecamatan.</p>
+        <ul id="kelasList" class="kelas-list"></ul>
+        <div id="kelasBar" class="kelas-bar" aria-hidden="true"></div>
+        <div class="legend-pks"><span class="pks-icon"><span></span></span> Pabrik kelapa sawit (PKS)</div>
+      </div>
+
+      <h3 class="panel-head">Query Spasial</h3>
+      <div class="panel-body query-controls">
+        <label for="query-type"><span>Jenis query</span>
+          <select id="query-type" class="sig-input">
+            <option value="attribute">Atribut kecamatan</option>
+            <option value="buffer">Radius dari PKS</option>
+            <option value="nearest">PKS terdekat kecamatan</option>
+            <option value="point">Informasi titik peta</option>
+            <option value="priority">Prioritas intervensi</option>
+          </select>
+        </label>
+
+        <div class="query-fields fields" data-query-fields="attribute">
+          <label for="query-accessibility"><span>Kelas aksesibilitas</span>
+            <select id="query-accessibility" class="sig-input">
+              <option value="ALL">Semua kelas</option>
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </label>
+          <label for="query-min-area"><span>Luas sawit minimum (ha)</span>
+            <input id="query-min-area" class="sig-input" type="number" min="0" step="any" placeholder="Opsional" />
+          </label>
         </div>
 
-        <div class="query-fields" data-query-fields="buffer" hidden>
-          <label for="query-pks">PKS</label>
-          <select id="query-pks"></select>
-          <label for="query-radius">Radius</label>
-          <select id="query-radius">
-            <option value="25">25 km</option>
-            <option value="50">50 km</option>
-            <option value="75">75 km</option>
-          </select>
+        <div class="query-fields fields" data-query-fields="buffer" hidden>
+          <label for="query-pks"><span>PKS</span><select id="query-pks" class="sig-input"></select></label>
+          <label for="query-radius"><span>Radius</span>
+            <select id="query-radius" class="sig-input">
+              <option value="25">25 km</option>
+              <option value="50">50 km</option>
+              <option value="75">75 km</option>
+            </select>
+          </label>
         </div>
 
-        <div class="query-fields" data-query-fields="nearest" hidden>
-          <label for="query-kecamatan">Kecamatan</label>
-          <select id="query-kecamatan"></select>
+        <div class="query-fields fields" data-query-fields="nearest" hidden>
+          <label for="query-kecamatan"><span>Kecamatan</span><select id="query-kecamatan" class="sig-input"></select></label>
         </div>
 
         <div class="query-fields" data-query-fields="point" hidden>
           <p class="query-help">Aktifkan mode, lalu klik lokasi pada peta.</p>
         </div>
 
-        <div class="query-fields" data-query-fields="priority" hidden>
-          <label for="query-priority-area">Ambang luas sawit (ha)</label>
-          <input id="query-priority-area" type="number" min="0" step="any" value="500" required />
-          <p class="query-help">Mencari luas di atas ambang dan akses Rendah atau maksimal 1 PKS dalam 50 km.</p>
+        <div class="query-fields fields" data-query-fields="priority" hidden>
+          <label for="query-priority-area"><span>Ambang luas sawit (ha)</span>
+            <input id="query-priority-area" class="sig-input" type="number" min="0" step="any" value="500" required />
+          </label>
+          <p class="query-help">Luas di atas ambang dan akses Rendah atau maksimal 1 PKS dalam 50 km.</p>
         </div>
 
-        <button id="btn-run-query" class="btn-primary">Jalankan Query</button>
-        <button id="btn-reset-query" class="btn-secondary">Reset Query</button>
+        <button id="btn-run-query" class="chunky-btn bg-primary">Jalankan Query</button>
+        <button id="btn-reset-query" class="chunky-btn bg-sun">Reset Query</button>
         <p id="query-control-status" role="status" aria-live="polite"></p>
       </div>
 
-      <h2>Legenda Aksesibilitas & PKS</h2>
-      <div>
-        <div class="legend-item"><span class="swatch" style="background:#22c55e;"></span>Aksesibilitas Tinggi (&le; 25 km)</div>
-        <div class="legend-item"><span class="swatch" style="background:#facc15;"></span>Aksesibilitas Sedang (25 - 50 km)</div>
-        <div class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Aksesibilitas Rendah (&gt; 50 km)</div>
-        <div class="legend-item"><span class="swatch swatch-circle" style="background:#dc2626;"></span>PKS Kapasitas Besar (&gt;60 tph)</div>
-        <div class="legend-item"><span class="swatch swatch-circle" style="background:#f97316;"></span>PKS Kapasitas Sedang (30-60 tph)</div>
-        <div class="legend-item"><span class="swatch swatch-circle" style="background:#eab308;"></span>PKS Kecil / Tidak Diketahui</div>
-        <div class="legend-item"><span class="swatch swatch-line" style="background:#0284c7;"></span>Rute Kebun ke PKS Terdekat</div>
+      <div class="panel-foot">
+        <button id="btn-reset" class="chunky-btn bg-sun">↺ Kembali ke seluruh kabupaten</button>
       </div>
     </aside>
-
-    <div id="map"></div>
   </section>
 
-  <section class="charts-section">
-    <div class="panel">
-      <h3>Top 10 Kecamatan Sentra Sawit Rakyat (ha)</h3>
-      <canvas id="chart-luas" height="210"></canvas>
+  <section class="wrap rankings">
+    <div class="chunky ranking tilt-l">
+      <h2>🏆 Sentra sawit rakyat</h2>
+      <p class="cap">10 kecamatan dengan luas terbesar (ha)</p>
+      <ol id="chart-luas"></ol>
     </div>
-    <div class="panel">
-      <h3>10 Kecamatan dengan Jarak ke PKS Terjauh (km)</h3>
-      <canvas id="chart-jarak" height="210"></canvas>
+    <div class="chunky ranking tilt-r">
+      <h2>🛣️ Paling jauh dari pabrik</h2>
+      <p class="cap">10 kecamatan dengan jarak terjauh ke PKS (km)</p>
+      <ol id="chart-jarak"></ol>
     </div>
-    <div class="panel">
-      <h3>Proporsi Luas Kebun Menurut Kelas Aksesibilitas</h3>
+    <div class="chunky ranking prop-panel">
+      <h2>Proporsi luas kebun</h2>
+      <p class="cap">Menurut kelas aksesibilitas</p>
       <canvas id="chart-prop" height="210"></canvas>
     </div>
   </section>
 
-  <section class="table-section">
-    <div class="panel">
-      <div class="table-header">
-        <h3>Tabel Ringkasan Aksesibilitas Sawit Rakyat per Kecamatan (Kab. Lampung Tengah)</h3>
-        <div class="table-actions">
-          <button id="btn-add-feature" class="btn-primary btn-export">Tambah Kecamatan</button>
-          <button id="btn-export" class="btn-primary btn-export">Ekspor CSV</button>
-        </div>
+  <section class="wrap tablesec">
+    <div class="table-head">
+      <div><p class="eyebrow">Tabel 1</p><h2>Ringkasan aksesibilitas per kecamatan</h2></div>
+      <div class="table-actions">
+        <button id="btn-add-feature" class="chunky-btn bg-sun btn-export">Tambah Kecamatan</button>
+        <button id="btn-export" class="chunky-btn bg-primary btn-export">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Unduh CSV
+        </button>
       </div>
-      <p id="crud-status" role="status" aria-live="polite"></p>
-      <div class="table-wrap">
-        <table id="data-table">
-          <thead>
-            <tr>
-              <th data-sort="kecamatan">Kecamatan &#8597;</th>
-              <th data-sort="sawit_rakyat_ha">Sawit Rakyat (ha) &#8597;</th>
-              <th data-sort="jarak_pks_km">Jarak PKS (km) &#8597;</th>
-              <th data-sort="waktu_menit">Waktu (menit) &#8597;</th>
-              <th data-sort="pks_terdekat">PKS Terdekat &#8597;</th>
-              <th data-sort="jml_pks_50km">PKS &le;50km &#8597;</th>
-              <th data-sort="aksesibilitas">Aksesibilitas &#8597;</th>
-              <th data-sort="prioritas">Prioritas &#8597;</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
+    </div>
+    <p id="crud-status" role="status" aria-live="polite"></p>
+    <div class="chunky tablebox">
+      <table id="data-table">
+        <thead><tr>
+          <th data-sort="kecamatan"><button type="button">Kecamatan <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-sort="sawit_rakyat_ha"><button type="button">Sawit rakyat (ha) <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-sort="jarak_pks_km"><button type="button">Jarak PKS (km) <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-sort="waktu_menit"><button type="button">Waktu (mnt) <span aria-hidden="true">↕</span></button></th>
+          <th data-sort="pks_terdekat"><button type="button">PKS terdekat <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-sort="jml_pks_50km"><button type="button">PKS ≤ 50 km <span aria-hidden="true">↕</span></button></th>
+          <th data-sort="aksesibilitas"><button type="button">Akses <span aria-hidden="true">↕</span></button></th>
+          <th data-sort="prioritas"><button type="button">Prioritas <span aria-hidden="true">↕</span></button></th>
+          <th class="w10">Aksi</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="footnote">Kelas: Tinggi ≤ 25 km · Sedang 25–50 km · Rendah &gt; 50 km. Prioritas 1 = paling butuh intervensi.</p>
+  </section>
+
+  <section id="query-results-section" class="wrap tablesec query-result-section" hidden>
+    <div class="table-head">
+      <div><p class="eyebrow">Hasil</p><h2 id="query-results-title">Hasil Query Spasial</h2></div>
+    </div>
+    <p id="query-results-message" role="status" aria-live="polite"></p>
+    <div id="query-results-summary" class="query-summary"></div>
+    <div class="chunky tablebox">
+      <table id="query-results-table">
+        <thead><tr>
+          <th data-query-sort="kecamatan"><button type="button">Kecamatan <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-query-sort="sawit_rakyat_ha"><button type="button">Sawit rakyat (ha) <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-query-sort="jarak_pks_km"><button type="button">Jarak PKS (km) <span aria-hidden="true">↕</span></button></th>
+          <th data-query-sort="pks_terdekat"><button type="button">PKS terdekat <span aria-hidden="true">↕</span></button></th>
+          <th class="num" data-query-sort="jml_pks_50km"><button type="button">PKS ≤ 50 km <span aria-hidden="true">↕</span></button></th>
+          <th data-query-sort="aksesibilitas"><button type="button">Aksesibilitas <span aria-hidden="true">↕</span></button></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </section>
 
-  <section id="query-results-section" class="table-section" hidden>
-    <div class="panel">
-      <div class="table-header">
-        <h3 id="query-results-title">Hasil Query Spasial</h3>
-      </div>
-      <p id="query-results-message" role="status" aria-live="polite"></p>
-      <div id="query-results-summary" class="query-summary"></div>
-      <div class="table-wrap">
-        <table id="query-results-table">
-          <thead>
-            <tr>
-              <th data-query-sort="kecamatan">Kecamatan ↕</th>
-              <th data-query-sort="sawit_rakyat_ha">Sawit Rakyat (ha) ↕</th>
-              <th data-query-sort="jarak_pks_km">Jarak PKS (km) ↕</th>
-              <th data-query-sort="pks_terdekat">PKS Terdekat ↕</th>
-              <th data-query-sort="jml_pks_50km">PKS ≤50km ↕</th>
-              <th data-query-sort="aksesibilitas">Aksesibilitas ↕</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+  <footer class="footer"><div class="wrap"><span>🌴 Proyek Sistem Informasi Geografis — Lampung Tengah</span><span>Peta dasar © OpenStreetMap</span></div></footer>
 
-  <dialog id="feature-dialog">
+  <dialog id="feature-dialog" class="chunky">
     <form id="feature-form">
       <div class="dialog-header">
         <h2 id="feature-dialog-title">Tambah data kecamatan</h2>
@@ -263,16 +275,13 @@
     </form>
   </dialog>
 
-  <!-- Model -->
   <script src="services/webgisApi.js"></script>
   <script src="models/webgisModel.js"></script>
 
-  <!-- View -->
   <script src="views/mapView.js"></script>
   <script src="views/chartView.js"></script>
   <script src="views/tableView.js"></script>
 
-  <!-- Controller -->
   <script src="controllers/webgisController.js"></script>
 </body>
 </html>

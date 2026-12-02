@@ -1,6 +1,3 @@
-/**
- * View (Peta): mengelola inisialisasi Leaflet, layer spasial, popup, dan kontrol layer.
- */
 window.MapView = (function () {
   let map;
   let kecLayer;
@@ -17,9 +14,9 @@ window.MapView = (function () {
   }
 
   function aksColor(aksesibilitas) {
-    if (aksesibilitas === 'Tinggi') return '#22c55e';
-    if (aksesibilitas === 'Sedang') return '#facc15';
-    return '#ef4444';
+    if (aksesibilitas === 'Tinggi') return '#2f7d4b';
+    if (aksesibilitas === 'Sedang') return '#f2bb2a';
+    return '#e4473a';
   }
 
   function escapeHtml(value) {
@@ -32,7 +29,6 @@ window.MapView = (function () {
     })[character]);
   }
 
-  /** Menginisialisasi peta Leaflet beserta seluruh layer dasar dan tematik. */
   function init(layersData) {
     map = L.map('map');
     queryLayer = L.layerGroup().addTo(map);
@@ -44,30 +40,10 @@ window.MapView = (function () {
       attribution: 'Google Satellite'
     });
 
-    kecLayer = L.geoJSON(null, {
-      style: f => ({
-        fillColor: aksColor(f.properties.aksesibilitas),
-        weight: 1.1,
-        color: '#334155',
-        fillOpacity: 0.62
-      }),
-      onEachFeature: (f, layer) => {
-        const p = f.properties;
-        layer.bindPopup(`
-          <b>Kec. ${escapeHtml(p.NAME_3)}</b><br>
-          Sawit Rakyat: <b>${Number(p.sawit_rakyat_ha).toLocaleString('id-ID')} ha</b><br>
-          Sawit Industri: ${Number(p.sawit_industri_ha).toLocaleString('id-ID')} ha<br>
-          Jarak PKS Terdekat: <b>${escapeHtml(p.jarak_pks_km)} km</b> (${escapeHtml(p.waktu_menit)} menit)<br>
-          PKS Terdekat: <b>${escapeHtml(p.pks_terdekat)}</b><br>
-          Jumlah PKS (&le;50 km): <b>${escapeHtml(p.jml_pks_50km)}</b><br>
-          Aksesibilitas: <b>${escapeHtml(p.aksesibilitas)}</b> | ${escapeHtml(p.prioritas)}
-        `);
-        layer.on('click', handleQueryClick);
-      }
-    }).addTo(map);
+    kecLayer = L.featureGroup().addTo(map);
 
     kabLayer = L.geoJSON(layersData.kabupaten, {
-      style: { fillOpacity: 0, weight: 2.5, color: '#0f172a' }
+      style: { fillOpacity: 0, weight: 2.5, color: '#13201a' }
     }).addTo(map);
     map.fitBounds(kabLayer.getBounds(), { padding: [15, 15] });
 
@@ -84,18 +60,17 @@ window.MapView = (function () {
       style: { color: '#0284c7', weight: 2.0, dashArray: '4 4', opacity: 0.9 }
     }).addTo(map);
 
+    const pksIcon = L.divIcon({
+      className: 'pks-marker',
+      html: '<span class="pks-icon"><span></span></span>',
+      iconSize: [20, 20],
+      iconAnchor: [10, 10]
+    });
     const pksLayer = L.geoJSON(layersData.pks, {
-      pointToLayer: (f, latlng) => {
-        const cap = f.properties.capacity_tph;
-        const col = cap > 60 ? '#dc2626' : (cap >= 30 ? '#f97316' : '#eab308');
-        return L.circleMarker(latlng, {
-          radius: cap > 60 ? 8.5 : (cap >= 30 ? 7 : 5.5),
-          fillColor: col,
-          color: '#ffffff',
-          weight: 1.5,
-          fillOpacity: 0.95
-        });
-      },
+      pointToLayer: (f, latlng) => L.marker(latlng, {
+        icon: pksIcon,
+        bubblingMouseEvents: true
+      }),
       onEachFeature: (f, layer) => {
         const p = f.properties;
         layer.bindPopup(`
@@ -104,6 +79,7 @@ window.MapView = (function () {
           Grup: ${escapeHtml(p.group_name || '-')}<br>
           Kapasitas: <b>${escapeHtml(p.capacity_tph > 0 ? p.capacity_tph + ' ton TBS/jam' : 'Tidak Diketahui')}</b>
         `);
+        layer.on('click', handleQueryClick);
       }
     }).addTo(map);
 
@@ -117,18 +93,40 @@ window.MapView = (function () {
         'Area Layanan PKS (25/50/75 km)': saLayer
       }
     ).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+    requestAnimationFrame(() => map.invalidateSize());
   }
 
-  /** Memperbarui layer kecamatan terfilter dan melakukan zoom jika memilih satu kecamatan. */
   function updateKecamatanLayer(features, fitToSelection) {
     kecLayer.clearLayers();
-    kecLayer.addData({ type: 'FeatureCollection', features });
+    features.forEach(feature => {
+      const properties = feature.properties;
+      const area = Math.max(0, Number(properties.sawit_rakyat_ha) || 0);
+      const center = L.geoJSON(feature).getBounds().getCenter();
+      const marker = L.circleMarker(center, {
+        radius: 6 + Math.sqrt(area) / 2.2,
+        fillColor: aksColor(properties.aksesibilitas),
+        color: '#13201a',
+        weight: 1.5,
+        fillOpacity: 0.55
+      });
+      marker.bindPopup(`
+        <b>Kec. ${escapeHtml(properties.NAME_3)}</b><br>
+        Sawit Rakyat: <b>${Number(properties.sawit_rakyat_ha).toLocaleString('id-ID')} ha</b><br>
+        Sawit Industri: ${Number(properties.sawit_industri_ha).toLocaleString('id-ID')} ha<br>
+        Jarak PKS Terdekat: <b>${escapeHtml(properties.jarak_pks_km)} km</b> (${escapeHtml(properties.waktu_menit)} menit)<br>
+        PKS Terdekat: <b>${escapeHtml(properties.pks_terdekat)}</b><br>
+        Jumlah PKS (&le;50 km): <b>${escapeHtml(properties.jml_pks_50km)}</b><br>
+        Aksesibilitas: <b>${escapeHtml(properties.aksesibilitas)}</b> | ${escapeHtml(properties.prioritas)}
+      `);
+      marker.on('click', handleQueryClick);
+      kecLayer.addLayer(marker);
+    });
     if (fitToSelection && features.length > 0) {
       map.fitBounds(kecLayer.getBounds(), { padding: [25, 25] });
     }
   }
 
-  /** Mengembalikan tampilan peta ke batas seluruh Kabupaten Lampung Tengah. */
   function fitToKabupaten() {
     map.fitBounds(kabLayer.getBounds(), { padding: [15, 15] });
   }

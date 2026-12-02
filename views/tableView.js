@@ -1,16 +1,19 @@
-/**
- * View (Tabel & KPI): mengelola filter, ringkasan, tabel, unduhan CSV, dan form data.
- */
 window.TableView = (function () {
   let editingId = null;
   let editingProperties = {};
   let queryRows = [];
   let querySortKey = 'sawit_rakyat_ha';
   let querySortAsc = false;
+  const accessColors = {
+    Tinggi: 'var(--kelas-tinggi)',
+    Sedang: 'var(--kelas-sedang)',
+    Rendah: 'var(--kelas-rendah)'
+  };
 
   function populateKecamatanFilter(kecamatanList) {
     const select = document.getElementById('filter-kec');
     const selectedValue = select.value || 'ALL';
+    document.getElementById('header-kec-count').textContent = kecamatanList.length;
     select.replaceChildren(new Option(`Semua Kecamatan (${kecamatanList.length})`, 'ALL'));
     kecamatanList.forEach(kecamatan => {
       select.add(new Option(
@@ -36,13 +39,55 @@ window.TableView = (function () {
   }
 
   function renderKpis({ totLuas, jumlahPksDalam, avgJarak, pct50 }) {
-    document.getElementById('kpi-luas').textContent = `${Math.round(totLuas).toLocaleString('id-ID')} ha`;
-    document.getElementById('kpi-pks').textContent = `${jumlahPksDalam} PKS`;
-    document.getElementById('kpi-jarak').textContent = `${avgJarak.toFixed(1)} km`;
-    document.getElementById('kpi-terjangkau').textContent = `${pct50.toFixed(1)}%`;
+    document.getElementById('kpi-luas').textContent = Math.round(totLuas).toLocaleString('id-ID');
+    document.getElementById('kpi-pks').textContent = jumlahPksDalam.toLocaleString('id-ID');
+    document.getElementById('kpi-jarak').textContent = avgJarak.toFixed(1);
+    document.getElementById('kpi-terjangkau').textContent = pct50.toFixed(1);
+  }
+
+  function renderAccessibilitySummary(rows) {
+    const classes = ['Tinggi', 'Sedang', 'Rendah'];
+    const groups = classes.map(name => ({
+      name,
+      count: rows.filter(row => row.aksesibilitas === name).length,
+      area: rows
+        .filter(row => row.aksesibilitas === name)
+        .reduce((sum, row) => sum + (Number(row.sawit_rakyat_ha) || 0), 0)
+    }));
+    const totalArea = groups.reduce((sum, group) => sum + group.area, 0);
+    const list = document.getElementById('kelasList');
+    list.replaceChildren(...groups.map(group => {
+      const item = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.backgroundColor = accessColors[group.name];
+
+      const label = document.createElement('span');
+      label.className = 'kelas-name';
+      label.textContent = group.name;
+      const count = document.createElement('small');
+      count.textContent = `${group.count} kec.`;
+      label.appendChild(count);
+
+      const percentage = document.createElement('span');
+      percentage.className = 'pct';
+      percentage.textContent = `${totalArea ? (group.area / totalArea * 100).toFixed(0) : 0}%`;
+      item.append(dot, label, percentage);
+      return item;
+    }));
+
+    const bar = document.getElementById('kelasBar');
+    bar.replaceChildren(...groups.map(group => {
+      const segment = document.createElement('span');
+      segment.style.width = `${totalArea ? group.area / totalArea * 100 : 0}%`;
+      segment.style.backgroundColor = accessColors[group.name];
+      return segment;
+    }));
   }
 
   function renderTable(rows) {
+    document.getElementById('countKec').textContent = rows.length.toLocaleString('id-ID');
+    renderAccessibilitySummary(rows);
     const tbody = document.querySelector('#data-table tbody');
     const fragment = document.createDocumentFragment();
     rows.forEach(row => {
@@ -55,21 +100,31 @@ window.TableView = (function () {
         row.pks_terdekat,
         row.jml_pks_50km
       ];
-      values.forEach(value => {
+      values.forEach((value, index) => {
         const td = document.createElement('td');
+        if (index === 0) td.className = 'nm';
+        else if (index === 1 || index === 2 || index === 3 || index === 5) td.className = 'n';
+        else if (index === 4) td.className = 'pks';
         td.textContent = value;
         tr.appendChild(td);
       });
 
       const accessCell = document.createElement('td');
       const accessPill = document.createElement('span');
-      accessPill.className = `pill pill-${row.aksesibilitas.toLowerCase()}`;
-      accessPill.textContent = row.aksesibilitas;
+      accessPill.className = `akses pill pill-${row.aksesibilitas.toLowerCase()}`;
+      const accessDot = document.createElement('i');
+      accessDot.style.backgroundColor = accessColors[row.aksesibilitas] || 'var(--secondary)';
+      const accessName = document.createElement('span');
+      accessName.textContent = row.aksesibilitas;
+      accessPill.append(accessDot, accessName);
       accessCell.appendChild(accessPill);
       tr.appendChild(accessCell);
 
       const priorityCell = document.createElement('td');
-      priorityCell.textContent = row.prioritas;
+      const priority = document.createElement('span');
+      priority.className = 'prio';
+      priority.textContent = row.prioritas;
+      priorityCell.appendChild(priority);
       tr.appendChild(priorityCell);
 
       const actionsCell = document.createElement('td');
@@ -200,12 +255,17 @@ window.TableView = (function () {
     document.getElementById('query-results-title').textContent = result.title;
     document.getElementById('query-results-message').textContent = result.message ||
       `${result.summary.jumlahKecamatan} kecamatan ditemukan.`;
-    document.getElementById('query-results-summary').textContent = [
+    const summaryItems = [
       `Jumlah kecamatan: ${result.summary.jumlahKecamatan}`,
       `Total luas: ${result.summary.totalLuas.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ha`,
       `Rata-rata jarak: ${result.summary.rataJarak.toFixed(2)} km`,
       `Luas dalam jangkauan ≤50 km: ${result.summary.pct50.toFixed(1)}%`
-    ].join(' | ');
+    ];
+    document.getElementById('query-results-summary').replaceChildren(...summaryItems.map(text => {
+      const item = document.createElement('span');
+      item.textContent = text;
+      return item;
+    }));
     renderSortedQueryRows();
   }
 
@@ -222,18 +282,31 @@ window.TableView = (function () {
     const fragment = document.createDocumentFragment();
     rows.forEach(row => {
       const tr = document.createElement('tr');
-      [
+      const values = [
         row.kecamatan,
         row.sawit_rakyat_ha.toLocaleString('id-ID'),
         `${row.jarak_pks_km.toFixed(2)}`,
         row.pks_terdekat,
-        row.jml_pks_50km,
-        row.aksesibilitas
-      ].forEach(value => {
+        row.jml_pks_50km
+      ];
+      values.forEach((value, index) => {
         const td = document.createElement('td');
+        if (index === 0) td.className = 'nm';
+        else if (index === 1 || index === 2 || index === 4) td.className = 'n';
+        else if (index === 3) td.className = 'pks';
         td.textContent = value;
         tr.appendChild(td);
       });
+      const accessCell = document.createElement('td');
+      const access = document.createElement('span');
+      access.className = `akses pill pill-${row.aksesibilitas.toLowerCase()}`;
+      const dot = document.createElement('i');
+      dot.style.backgroundColor = accessColors[row.aksesibilitas] || 'var(--secondary)';
+      const name = document.createElement('span');
+      name.textContent = row.aksesibilitas;
+      access.append(dot, name);
+      accessCell.appendChild(access);
+      tr.appendChild(accessCell);
       fragment.appendChild(tr);
     });
     tbody.replaceChildren(fragment);

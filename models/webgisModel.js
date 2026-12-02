@@ -1,6 +1,3 @@
-/**
- * Model: mengelola fitur kecamatan dari API, filter, agregasi KPI, tabel, dan ekspor CSV.
- */
 window.WebgisModel = (function () {
   let layers = {};
   let kecamatanFeatures = [];
