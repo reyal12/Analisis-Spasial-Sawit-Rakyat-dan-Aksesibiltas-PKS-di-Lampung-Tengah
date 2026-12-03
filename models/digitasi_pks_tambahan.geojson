@@ -1,0 +1,216 @@
+{
+  "type": "FeatureCollection",
+  "name": "digitasi_pks_tambahan",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "nama_pks": "PKS PT Kriya Swarna Pubian",
+        "jenis_pengelola": "Swasta (Anam Koto Group)",
+        "kapasitas_tph": 30,
+        "sumber_validasi": "Trase M-00411 & Profil Perusahaan PT KSP",
+        "catatan": "Kampung Segala Mider, Kec. Pubian, Kab. Lampung Tengah (Dalam Kab.)",
+        "kecamatan_kabupaten": "Kec. Pubian, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-00411"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.87768,
+          -5.063431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 2,
+        "nama_pks": "PKS PTPN VII Unit Bekri",
+        "jenis_pengelola": "BUMN (PTPN VII / PTPN I Regional 7)",
+        "kapasitas_tph": 40,
+        "sumber_validasi": "Trase M-00617 & Profil Unit Bekri PTPN VII",
+        "catatan": "Desa Sinar Banten, Kec. Bekri, Kab. Lampung Tengah (Dalam Kab.)",
+        "kecamatan_kabupaten": "Kec. Bekri, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-00617"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.134022,
+          -5.07378
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 3,
+        "nama_pks": "PKS PT Kalirejo Lestari",
+        "jenis_pengelola": "Swasta (Sinar Jaya Agro Investama / SJAI)",
+        "kapasitas_tph": 30,
+        "sumber_validasi": "Trase M-00853 & PZ Cussons Supply Chain",
+        "catatan": "Desa Kalirejo, Kec. Kalirejo, Kab. Lampung Tengah (Dalam Kab.)",
+        "kecamatan_kabupaten": "Kec. Kalirejo, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-00853"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.948188,
+          -5.227392
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 4,
+        "nama_pks": "PKS PT Anaktuha Sawit Mandiri",
+        "jenis_pengelola": "Swasta (Sinar Jaya Agro Investama / SJAI)",
+        "kapasitas_tph": 30,
+        "sumber_validasi": "Trase M-00854, LDC & PZ Cussons",
+        "catatan": "Wilayah Kec. Anak Tuha / Bumiratu, Kab. Lampung Tengah (Dalam Kab.)",
+        "kecamatan_kabupaten": "Kec. Anak Tuha, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-00854"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.186456,
+          -5.09486
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 5,
+        "nama_pks": "PKS 1 PT Tunas Baru Lampung (Way Kekah)",
+        "jenis_pengelola": "Swasta (Sungai Budi Group / TBLA)",
+        "kapasitas_tph": 70,
+        "sumber_validasi": "Trase M-00917 & Laporan TBLA",
+        "catatan": "Jl. Lintas Sumatera KM 75, Way Kekah, Kec. Terbanggi Besar (Dalam Kab.)",
+        "kecamatan_kabupaten": "Kec. Terbanggi Besar, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-00917"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.183704,
+          -4.864718
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 6,
+        "nama_pks": "PKS PT Lambang Bumi Perkasa",
+        "jenis_pengelola": "Swasta (Sahabat Agro Group)",
+        "kapasitas_tph": 45,
+        "sumber_validasi": "Trase M-01049 & Validasi Koordinat PZ Cussons",
+        "catatan": "Terbanggi Ilir, Kec. Bandar Mataram, Kab. Lampung Tengah (Koordinat dikoreksi dari Trase 105.370571, -4.699776)",
+        "kecamatan_kabupaten": "Kec. Bandar Mataram, Kab. Lampung Tengah",
+        "status_wilayah": "Dalam Lampung Tengah",
+        "trase_code": "M-01049"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.372801,
+          -4.701791
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 7,
+        "nama_pks": "PKS PTPN VII Unit Rejosari",
+        "jenis_pengelola": "BUMN (PTPN VII / PTPN I Regional 7)",
+        "kapasitas_tph": 25,
+        "sumber_validasi": "Trase M-00616",
+        "catatan": "Kab. Lampung Selatan (~15,5 km dari batas selatan Lampung Tengah)",
+        "kecamatan_kabupaten": "Kab. Lampung Selatan (Perbatasan Selatan)",
+        "status_wilayah": "Perbatasan (<=20 km)",
+        "trase_code": "M-00616"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.157789,
+          -5.295933
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 8,
+        "nama_pks": "PKS PT Jaya Agro Mandiri",
+        "jenis_pengelola": "Swasta (Jaya Agro Mandiri)",
+        "kapasitas_tph": 30,
+        "sumber_validasi": "Trase M-01228",
+        "catatan": "Kab. Lampung Utara (~6,4 km dari batas barat laut Lampung Tengah)",
+        "kecamatan_kabupaten": "Kab. Lampung Utara (Perbatasan Barat Laut)",
+        "status_wilayah": "Perbatasan (<=20 km)",
+        "trase_code": "M-01228"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.940247,
+          -4.860676
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 9,
+        "nama_pks": "PKS 6 PT Tunas Baru Lampung (Sukadana)",
+        "jenis_pengelola": "Swasta (Sungai Budi Group / TBLA)",
+        "kapasitas_tph": 45,
+        "sumber_validasi": "Trase M-01342 & Laporan Tahunan TBLA",
+        "catatan": "Tambahan PKS penyangga timur: Sukadana, Kab. Lampung Timur (~21,7 km dari batas tenggara; sebelumnya terfilter batas 20 km)",
+        "kecamatan_kabupaten": "Kec. Sukadana, Kab. Lampung Timur",
+        "status_wilayah": "Tambahan Penyangga (~21,7 km)",
+        "trase_code": "M-01342"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.557228,
+          -5.10253
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 10,
+        "nama_pks": "PKS PT Menggala Sawitindo",
+        "jenis_pengelola": "Swasta (Sinar Jaya Agro Investama / SJAI)",
+        "kapasitas_tph": 45,
+        "sumber_validasi": "Trase M-00855 & Profil Perusahaan SJAI",
+        "catatan": "Tambahan PKS penyangga utara: Lingai, Menggala Timur, Kab. Tulang Bawang (~21,9 km dari batas utara; sebelumnya terfilter batas 20 km)",
+        "kecamatan_kabupaten": "Kec. Menggala Timur, Kab. Tulang Bawang",
+        "status_wilayah": "Tambahan Penyangga (~21,9 km)",
+        "trase_code": "M-00855"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.270212,
+          -4.35065
+        ]
+      }
+    }
+  ]
+}

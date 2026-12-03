@@ -1,9 +1,51 @@
 window.WebgisModel = (function () {
   let layers = {};
+  let digitasiPks = { type: 'FeatureCollection', features: [] };
   let kecamatanFeatures = [];
   let filteredRows = [];
   let sortKey = 'sawit_rakyat_ha';
   let sortAsc = false;
+
+  function isValidPointFeature(feature) {
+    if (!feature || feature.type !== 'Feature' || !feature.geometry || feature.geometry.type !== 'Point') {
+      return false;
+    }
+    const coords = feature.geometry.coordinates;
+    if (!Array.isArray(coords) || coords.length < 2) return false;
+    const [lng, lat] = coords;
+    return typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180 &&
+      typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90;
+  }
+
+  async function loadDigitasiPksLayer() {
+    const url = 'models/digitasi_pks_tambahan.geojson';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} ${response.statusText}`);
+      }
+      const data = await response.json();
+      if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
+        throw new Error('Struktur GeoJSON tidak valid: harus berupa FeatureCollection dengan array features.');
+      }
+      const validFeatures = data.features.filter(isValidPointFeature);
+      if (validFeatures.length !== data.features.length) {
+        console.error(
+          `[WebgisModel] ${data.features.length - validFeatures.length} fitur pada ${url} dilewati karena geometri Point tidak valid.`
+        );
+      }
+      digitasiPks = { type: 'FeatureCollection', features: validFeatures };
+      return digitasiPks;
+    } catch (error) {
+      console.error(`[WebgisModel] Gagal memuat layer digitasi manual (${url}):`, error);
+      digitasiPks = { type: 'FeatureCollection', features: [] };
+      return digitasiPks;
+    }
+  }
+
+  function getDigitasiPksLayer() {
+    return digitasiPks;
+  }
 
   function setInitialData(layerData, featureCollection) {
     layers = layerData;
@@ -324,6 +366,8 @@ window.WebgisModel = (function () {
   return {
     setInitialData,
     setKecamatanFeatures,
+    loadDigitasiPksLayer,
+    getDigitasiPksLayer,
     getKecamatanOptions,
     getQueryOptions,
     getLayersData,

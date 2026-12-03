@@ -2,9 +2,11 @@ window.MapView = (function () {
   let map;
   let kecLayer;
   let kabLayer;
+  let digitasiPksLayer;
   let queryLayer;
   let queryClickHandler = null;
   let queryPointCallback = null;
+  let digitasiToggleCallback = null;
 
   function handleQueryClick(event) {
     if (!queryPointCallback) return;
@@ -83,12 +85,54 @@ window.MapView = (function () {
       }
     }).addTo(map);
 
+    const digitasiPksIcon = L.divIcon({
+      className: 'digitasi-pks-marker',
+      html: '<span class="digitasi-pks-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><polygon points="12,2 15.1,8.3 22,9.3 17,14.2 18.2,21 12,17.8 5.8,21 7,14.2 2,9.3 8.9,8.3" fill="#ec4899" stroke="#13201a" stroke-width="2" stroke-linejoin="round"/></svg></span>',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    digitasiPksLayer = L.geoJSON(null, {
+      pointToLayer: (f, latlng) => L.marker(latlng, {
+        icon: digitasiPksIcon,
+        zIndexOffset: 250,
+        bubblingMouseEvents: true
+      }),
+      onEachFeature: (f, layer) => {
+        const p = f.properties || {};
+        const kapasitas = Number(p.kapasitas_tph) > 0 ? `${escapeHtml(p.kapasitas_tph)} ton TBS/jam` : 'Tidak Diketahui';
+        layer.bindTooltip(
+          `<b>[Digitasi] ${escapeHtml(p.nama_pks || 'PKS')}</b><br>${escapeHtml(p.status_wilayah || '-')}`,
+          { direction: 'top', offset: [0, -10] }
+        );
+        layer.bindPopup(`
+          <b>[Digitasi Manual] ${escapeHtml(p.nama_pks || '-')}</b><br>
+          Wilayah: ${escapeHtml(p.kecamatan_kabupaten || '-')}<br>
+          Status Wilayah: <b>${escapeHtml(p.status_wilayah || '-')}</b><br>
+          Pengelola: ${escapeHtml(p.jenis_pengelola || '-')}<br>
+          Kapasitas Olah: <b>${kapasitas}</b><br>
+          Kode Trase: ${escapeHtml(p.trase_code || '-')}<br>
+          Sumber Validasi: ${escapeHtml(p.sumber_validasi || '-')}<br>
+          Catatan: ${escapeHtml(p.catatan || '-')}
+        `);
+        layer.on('click', handleQueryClick);
+      }
+    }).addTo(map);
+
+    map.on('overlayadd', event => {
+      if (event.layer === digitasiPksLayer && digitasiToggleCallback) digitasiToggleCallback(true);
+    });
+    map.on('overlayremove', event => {
+      if (event.layer === digitasiPksLayer && digitasiToggleCallback) digitasiToggleCallback(false);
+    });
+
     L.control.layers(
       { OpenStreetMap: osm, 'Google Satellite': sat },
       {
         'Tingkat Aksesibilitas (Kecamatan)': kecLayer,
         'Batas Kab. Lampung Tengah': kabLayer,
         'Lokasi PKS': pksLayer,
+        'Digitasi Manual PKS (Titik)': digitasiPksLayer,
         'Rute Kebun ke PKS Terdekat': ruteLayer,
         'Area Layanan PKS (25/50/75 km)': saLayer
       }
@@ -175,6 +219,27 @@ window.MapView = (function () {
     }
   }
 
+  function setDigitasiPksLayer(geojson) {
+    if (!digitasiPksLayer) return;
+    digitasiPksLayer.clearLayers();
+    if (geojson && Array.isArray(geojson.features) && geojson.features.length > 0) {
+      digitasiPksLayer.addData(geojson);
+    }
+  }
+
+  function setDigitasiPksVisibility(visible) {
+    if (!map || !digitasiPksLayer) return;
+    if (visible && !map.hasLayer(digitasiPksLayer)) {
+      map.addLayer(digitasiPksLayer);
+    } else if (!visible && map.hasLayer(digitasiPksLayer)) {
+      map.removeLayer(digitasiPksLayer);
+    }
+  }
+
+  function onDigitasiLayerToggle(callback) {
+    digitasiToggleCallback = callback;
+  }
+
   function clearQueryLayer() {
     queryLayer.clearLayers();
   }
@@ -182,6 +247,9 @@ window.MapView = (function () {
   return {
     init,
     updateKecamatanLayer,
+    setDigitasiPksLayer,
+    setDigitasiPksVisibility,
+    onDigitasiLayerToggle,
     fitToKabupaten,
     showQueryResult,
     setQueryClickMode,

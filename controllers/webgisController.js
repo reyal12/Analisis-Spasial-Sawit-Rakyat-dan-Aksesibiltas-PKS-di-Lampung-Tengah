@@ -186,14 +186,30 @@ window.WebgisController = (function (Model, MapView, ChartView, TableView, Api) 
     document.querySelectorAll('#query-results-table th[data-query-sort]').forEach(th => {
       th.addEventListener('click', () => TableView.sortQueryResults(th.dataset.querySort));
     });
+    const digitasiToggle = document.getElementById('toggle-digitasi-pks');
+    if (digitasiToggle) {
+      digitasiToggle.addEventListener('change', event => {
+        MapView.setDigitasiPksVisibility(event.target.checked);
+      });
+      MapView.onDigitasiLayerToggle(visible => {
+        digitasiToggle.checked = visible;
+      });
+    }
   }
 
   async function init() {
     bindEvents();
     try {
-      const [layers, features] = await Promise.all([Api.getLayers(), Api.getKecamatan()]);
+      const [layers, features, digitasiPks] = await Promise.all([
+        Api.getLayers(),
+        Api.getKecamatan(),
+        Model.loadDigitasiPksLayer()
+      ]);
       Model.setInitialData(layers, features);
       MapView.init(Model.getLayersData());
+      MapView.setDigitasiPksLayer(digitasiPks);
+      const digitasiToggle = document.getElementById('toggle-digitasi-pks');
+      if (digitasiToggle) MapView.setDigitasiPksVisibility(digitasiToggle.checked);
       TableView.populateKecamatanFilter(Model.getKecamatanOptions());
       TableView.populateQueryOptions(Model.getQueryOptions());
       TableView.setQueryType(document.getElementById('query-type').value);

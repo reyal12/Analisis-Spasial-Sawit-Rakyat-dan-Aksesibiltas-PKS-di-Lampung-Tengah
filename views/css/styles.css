@@ -278,16 +278,20 @@ h1 {
 
 .map-badge {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: 12px;
+  left: 58px;
   z-index: 500;
+  max-width: calc(100% - 116px);
   border: 2px solid var(--foreground);
   border-radius: 999px;
-  padding: 6px 16px;
+  padding: 6px 14px;
   background: var(--sun);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 
@@ -324,6 +328,21 @@ h1 {
 .pks-marker .pks-icon {
   width: 20px;
   height: 20px;
+}
+
+.digitasi-pks-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.digitasi-pks-marker .digitasi-pks-icon {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(2px 2px 0 var(--foreground));
 }
 
 .leaflet-tooltip {
@@ -492,6 +511,57 @@ h1 {
   margin-top: 16px;
   color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.layer-toggle-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.layer-toggle-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--foreground);
+  border-radius: 12px;
+  background: var(--secondary);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.layer-toggle-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.layer-toggle-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layer-toggle-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.layer-toggle-desc {
+  color: var(--muted-foreground);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .panel-foot {
@@ -1002,6 +1072,13 @@ td.pks {
 
   .mapbox {
     height: 480px;
+  }
+
+  .map-badge {
+    left: 54px;
+    max-width: calc(100% - 108px);
+    padding: 5px 10px;
+    font-size: 10px;
   }
 
   .ranking li {
