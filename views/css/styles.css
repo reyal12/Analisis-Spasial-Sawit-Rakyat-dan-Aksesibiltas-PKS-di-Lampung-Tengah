@@ -159,23 +159,6 @@ h1 {
   background: var(--sun);
 }
 
-.wobble {
-  display: inline-block;
-  transform-origin: 50% 90%;
-  margin-right: 8px;
-  animation: wobble 2.6s ease-in-out infinite;
-}
-
-@keyframes wobble {
-  0%, 100% {
-    transform: rotate(-6deg);
-  }
-
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
 .meta {
   display: grid;
   grid-template-columns: auto auto;
@@ -225,10 +208,6 @@ h1 {
   font-weight: 700;
   letter-spacing: .1em;
   text-transform: uppercase;
-}
-
-.emo {
-  font-size: 24px;
 }
 
 .fig-val {
