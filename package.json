@@ -2,14 +2,14 @@
   "name": "webgis-sawit-lampung-tengah",
   "version": "1.0.0",
   "private": true,
-  "description": "WebGIS sawit rakyat dan aksesibilitas PKS dengan data kecamatan dinamis di MySQL",
+  "description": "WebGIS sawit rakyat dan aksesibilitas PKS dengan data kecamatan dinamis di Supabase",
   "scripts": {
     "start": "node server.js",
     "import:data": "node scripts/import-kecamatan.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "mysql2": "^3.12.0"
+    "express": "^4.21.2"
   }
 }

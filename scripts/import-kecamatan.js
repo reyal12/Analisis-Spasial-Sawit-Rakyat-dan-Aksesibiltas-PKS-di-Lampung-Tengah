@@ -1,6 +1,6 @@
 require('dotenv').config();
 
-const pool = require('../server/db');
+const getSupabaseClient = require('../server/db');
 const loadSourceData = require('../server/sourceData');
 
 async function main() {
@@ -10,31 +10,34 @@ async function main() {
     throw new Error('GeoJSON kecamatan kosong atau tidak valid.');
   }
 
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
-    const [[count]] = await connection.query('SELECT COUNT(*) AS total FROM kecamatan_features');
-    if (count.total > 0) {
-      throw new Error('Tabel kecamatan_features sudah berisi data; impor awal dibatalkan agar data tidak tertimpa.');
-    }
+  const supabase = getSupabaseClient();
+  const { count, error: countError } = await supabase
+    .from('kecamatan_features')
+    .select('id', { count: 'exact', head: true });
 
-    for (const feature of features) {
-      const name = feature.properties && feature.properties.NAME_3;
-      if (!name || !feature.geometry) throw new Error('Ada feature tanpa nama kecamatan atau geometri.');
-      await connection.execute(
-        'INSERT INTO kecamatan_features (kecamatan_name, properties, geometry) VALUES (?, ?, ?)',
-        [name, JSON.stringify(feature.properties), JSON.stringify(feature.geometry)]
-      );
-    }
-    await connection.commit();
-    console.log(`${features.length} feature kecamatan berhasil diimpor ke MySQL.`);
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-    await pool.end();
+  if (countError) throw new Error(countError.message);
+  if (count > 0) {
+    throw new Error('Tabel kecamatan_features sudah berisi data; impor awal dibatalkan agar data tidak tertimpa.');
   }
+
+  const rows = features.map(feature => {
+    const name = feature.properties && feature.properties.NAME_3;
+    if (!name || !feature.geometry) {
+      throw new Error('Ada feature tanpa nama kecamatan atau geometri.');
+    }
+    return {
+      kecamatan_name: name,
+      properties: feature.properties,
+      geometry: feature.geometry
+    };
+  });
+
+  const { error: insertError } = await supabase
+    .from('kecamatan_features')
+    .insert(rows);
+
+  if (insertError) throw new Error(insertError.message);
+  console.log(`${rows.length} feature kecamatan berhasil diimpor ke Supabase.`);
 }
 
 main().catch(error => {

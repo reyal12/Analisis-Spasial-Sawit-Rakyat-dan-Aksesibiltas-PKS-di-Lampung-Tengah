@@ -94,7 +94,7 @@ function validateFeature(feature) {
 }
 
 function handleDatabaseError(error, res, next, duplicateMessage) {
-  if (error.code === 'ER_DUP_ENTRY') {
+  if (error.code === '23505') {
     return res.status(409).json({ error: duplicateMessage });
   }
   return next(error);

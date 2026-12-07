@@ -1,17 +1,21 @@
-const mysql = require('mysql2/promise');
+const { createClient } = require('@supabase/supabase-js');
 
-const useSsl = process.env.DB_SSL === 'true';
+let client = null;
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'webgis_sawit',
-  ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
+function getSupabaseClient() {
+  if (client) return client;
 
-module.exports = pool;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY (atau SUPABASE_ANON_KEY) wajib diisi di environment variables.');
+  }
+
+  client = createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false }
+  });
+  return client;
+}
+
+module.exports = getSupabaseClient;
