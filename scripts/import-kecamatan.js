@@ -15,7 +15,7 @@ async function main() {
     .from('kecamatan_features')
     .select('id', { count: 'exact', head: true });
 
-  if (countError) throw new Error(countError.message);
+  if (countError) throw new Error(countError.message || countError.hint || countError.code || 'Gagal memeriksa tabel kecamatan_features.');
   if (count > 0) {
     throw new Error('Tabel kecamatan_features sudah berisi data; impor awal dibatalkan agar data tidak tertimpa.');
   }

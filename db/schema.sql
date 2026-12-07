@@ -8,5 +8,8 @@ CREATE TABLE IF NOT EXISTS kecamatan_features (
 );
 
 -- Nonaktifkan RLS agar backend dapat membaca/menulis tanpa blokir policy
--- (atau gunakan SUPABASE_SERVICE_ROLE_KEY di environment variables)
 ALTER TABLE kecamatan_features DISABLE ROW LEVEL SECURITY;
+
+-- Pastikan role API Supabase memiliki hak akses ke tabel dan sequence ID
+GRANT ALL ON TABLE public.kecamatan_features TO service_role, anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role, anon, authenticated;
